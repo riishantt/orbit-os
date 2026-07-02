@@ -32,8 +32,8 @@ export function OfflineStatus() {
   if (!isOffline) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 animate-in fade-in slide-in-from-bottom-2 duration-300">
-      <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-destructive text-destructive-foreground font-semibold text-xs shadow-lg border border-destructive-foreground/20">
+    <div className="fixed bottom-24 left-4 right-4 md:left-auto md:right-6 z-50 flex justify-center md:justify-end animate-in fade-in slide-in-from-bottom-2 duration-300 pb-[env(safe-area-inset-bottom,0px)] pointer-events-none">
+      <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-destructive text-destructive-foreground font-semibold text-xs shadow-lg border border-destructive-foreground/20 pointer-events-auto">
         <WifiOff className="size-4 animate-pulse shrink-0" />
         <span>Offline Mode — AI chat & voice unavailable (§12)</span>
       </div>
