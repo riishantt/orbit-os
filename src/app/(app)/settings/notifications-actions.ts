@@ -5,18 +5,29 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { recordEvent } from "@/lib/db/events";
 import webpush from "web-push";
 
-function getMissingVapidColumnsError() {
-  return "Web Push key storage is not migrated yet. Run the VAPID settings migration, or set NEXT_PUBLIC_VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY in the environment.";
+type QuietHoursConfig = {
+  start?: string;
+  end?: string;
+  _vapidPublicKey?: string;
+  _vapidPrivateKey?: string;
+  [key: string]: unknown;
+};
+
+function getQuietHoursConfig(settings: unknown): QuietHoursConfig {
+  const quietHours = (settings as { quiet_hours?: unknown } | null)?.quiet_hours;
+  if (quietHours && typeof quietHours === "object" && !Array.isArray(quietHours)) {
+    return quietHours as QuietHoursConfig;
+  }
+
+  return {};
 }
 
-function isSchemaCacheColumnError(error: { message?: string; code?: string } | null | undefined) {
-  return Boolean(
-    error &&
-      (error.code === "PGRST204" ||
-        error.message?.toLowerCase().includes("schema cache") ||
-        error.message?.toLowerCase().includes("vapid_public_key") ||
-        error.message?.toLowerCase().includes("vapid_private_key"))
-  );
+function withQuietHourDefaults(quietHours: QuietHoursConfig): QuietHoursConfig {
+  return {
+    start: "22:30",
+    end: "06:30",
+    ...quietHours,
+  };
 }
 
 export async function getOrCreateVapidPublicKey() {
@@ -31,20 +42,21 @@ export async function getOrCreateVapidPublicKey() {
   const supabase = createSupabaseServerClient();
   const { data: settings, error: readError } = await supabase
     .from("settings")
-    .select("*")
+    .select("quiet_hours")
     .maybeSingle();
 
   if (readError) {
     return { success: false, error: readError.message };
   }
 
-  const existingPublicKey = (settings as any)?.vapid_public_key;
-  const existingPrivateKey = (settings as any)?.vapid_private_key;
+  const quietHours = withQuietHourDefaults(getQuietHoursConfig(settings));
+  const existingPublicKey = quietHours._vapidPublicKey;
+  const existingPrivateKey = quietHours._vapidPrivateKey;
 
   if (existingPublicKey && existingPrivateKey) {
     return {
       success: true,
-      publicKey: existingPublicKey as string,
+      publicKey: existingPublicKey,
       source: "settings" as const,
     };
   }
@@ -54,15 +66,14 @@ export async function getOrCreateVapidPublicKey() {
     .from("settings")
     .upsert({
       id: true,
-      vapid_public_key: generatedKeys.publicKey,
-      vapid_private_key: generatedKeys.privateKey,
+      quiet_hours: {
+        ...quietHours,
+        _vapidPublicKey: generatedKeys.publicKey,
+        _vapidPrivateKey: generatedKeys.privateKey,
+      },
     } as any);
 
   if (updateError) {
-    if (isSchemaCacheColumnError(updateError)) {
-      return { success: false, error: getMissingVapidColumnsError() };
-    }
-
     return { success: false, error: updateError.message };
   }
 
@@ -92,17 +103,18 @@ export async function getServerVapidKeys() {
   const supabase = createSupabaseServerClient();
   const { data } = await supabase
     .from("settings")
-    .select("*")
+    .select("quiet_hours")
     .maybeSingle();
 
-  const publicKey = (data as any)?.vapid_public_key;
-  const privateKey = (data as any)?.vapid_private_key;
+  const quietHours = getQuietHoursConfig(data);
+  const publicKey = quietHours._vapidPublicKey;
+  const privateKey = quietHours._vapidPrivateKey;
 
   if (!publicKey || !privateKey) {
     return null;
   }
 
-  return { publicKey: publicKey as string, privateKey: privateKey as string };
+  return { publicKey, privateKey };
 }
 
 export async function getNotificationSubscriptions() {
@@ -171,6 +183,11 @@ export async function updateNotificationSettings(settings: {
   notificationPriorityDefault?: string;
 }) {
   const supabase = createSupabaseServerClient();
+  const { data: existingSettings } = await supabase
+    .from("settings")
+    .select("quiet_hours")
+    .maybeSingle();
+  const existingQuietHours = withQuietHourDefaults(getQuietHoursConfig(existingSettings));
 
   const offset = Array.isArray(settings.defaultReminderOffset)
     ? settings.defaultReminderOffset[0]
@@ -185,6 +202,7 @@ export async function updateNotificationSettings(settings: {
   }
   if (settings.quietHoursStart && settings.quietHoursEnd) {
     updatePayload.quiet_hours = {
+      ...existingQuietHours,
       start: settings.quietHoursStart,
       end: settings.quietHoursEnd,
     };
