@@ -66,12 +66,14 @@ function isLowConfidenceTask(text: string): boolean {
 }
 
 function isCategoryCommand(lower: string): boolean {
-  // Broad enough to catch natural voice phrasing ("add a category for...",
-  // "make a new project called...") rather than only the literal word "create".
-  return (
-    /\b(create|add|make|start|new)\b/.test(lower) &&
-    (lower.includes("category") || lower.includes("project") || lower.includes("subcategory") || lower.includes("list"))
-  );
+  // Requires the category/project/list noun within 2 words of the verb, so
+  // it only fires for genuine "create a category X" phrasing. A plain
+  // substring check here (lower.includes("subcategory")) used to also match
+  // "add a task in the sub-subcategory..." — "sub-subcategory" literally
+  // contains "subcategory" as a substring — misrouting every task-creation
+  // voice command that names a sub-subcategory into category-creation
+  // handling instead of ever reaching the task parser.
+  return /\b(?:create|add|make|start|new)\s+(?:\S+\s+){0,2}?(?:sub-?\s*category|categor(?:y|ies)|project|list)\b/i.test(lower);
 }
 
 export function GlobalCommandPalette({ categories }: { categories: CategoryTreeItem[] }) {
