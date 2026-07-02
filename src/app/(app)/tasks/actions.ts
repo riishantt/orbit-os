@@ -86,7 +86,16 @@ export async function getTasks({
   return (data || []).sort((a, b) => (prioWeight[b.priority] || 0) - (prioWeight[a.priority] || 0));
 }
 
-export async function getAllTasksForKanban(showArchived = false) {
+// Returns every non-deleted task (active AND archived) in one query, so the
+// client can toggle the archived view instantly without a refetch. This
+// used to take a `showArchived` param and do `.eq("archived", showArchived)`,
+// which — despite callers passing `true` expecting "both" — actually
+// filtered the query down to ONLY archived tasks, since `showArchived`
+// wasn't a "include archived" flag, it was an exact-match filter. That
+// meant every active task was excluded before it ever reached the client,
+// so nothing appeared in the default (non-archived) view. Removed the
+// filter entirely; archived/active splitting is already handled client-side.
+export async function getAllTasksForKanban() {
   const supabase = createSupabaseServerClient();
   const { data, error } = await supabase
     .from("tasks")
@@ -96,8 +105,7 @@ export async function getAllTasksForKanban(showArchived = false) {
       subcategory:subcategories(id, name, color),
       sub_subcategory:sub_subcategories(id, name, color)
     `)
-    .is("deleted_at", null)
-    .eq("archived", showArchived);
+    .is("deleted_at", null);
 
   if (error) throw new Error(error.message);
   return data || [];
