@@ -27,6 +27,7 @@ import { DashboardSettings } from "@/components/settings/dashboard-settings";
 import { ActivityLogSettings } from "@/components/settings/activity-log-settings";
 import { NotificationsSettings } from "@/components/settings/notifications-settings";
 import { AppearanceSettings } from "@/components/settings/appearance-settings";
+import { GeneralSettings } from "@/components/settings/general-settings";
 import type { CategoryTreeItem } from "@/app/(app)/tasks/actions";
 import type { SystemStats } from "@/app/(app)/settings/integrations-actions";
 
@@ -42,18 +43,25 @@ interface SettingsClientProps {
   initialSubscriptions: any[];
 }
 
-const TABS = [
-  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, phase: "Phase 6" },
-  { id: "activity", label: "Activity Log", icon: History, phase: "Phase 6" },
-  { id: "categories", label: "Categories", icon: FolderTree, phase: "Phase 2" },
-  { id: "security", label: "Security & PIN", icon: Shield, phase: "Phase 2" },
+interface TabItem {
+  id: string;
+  label: string;
+  icon: any;
+  phase?: string;
+}
+
+const TABS: TabItem[] = [
+  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { id: "activity", label: "Activity Log", icon: History },
+  { id: "categories", label: "Categories", icon: FolderTree },
+  { id: "security", label: "Security & PIN", icon: Shield },
   { id: "philosophy", label: "Orbit Philosophy", icon: Sparkles, phase: "Phase 2" },
-  { id: "ai", label: "AI Configuration", icon: Bot, phase: "Phase 3" },
-  { id: "integrations", label: "Integrations & Health", icon: Plug, phase: "Phase 3" },
-  { id: "memory", label: "AI Memory & Goals", icon: Brain, phase: "Phase 5" },
-  { id: "notifications", label: "Notifications", icon: Bell, phase: "Phase 7" },
-  { id: "general", label: "General", icon: SettingsIcon, phase: "Phase 2 Stub" },
-  { id: "appearance", label: "Appearance", icon: Palette, phase: "" },
+  { id: "ai", label: "AI Configuration", icon: Bot },
+  { id: "integrations", label: "Integrations & Health", icon: Plug },
+  { id: "memory", label: "AI Memory & Goals", icon: Brain },
+  { id: "notifications", label: "Notifications", icon: Bell },
+  { id: "general", label: "General", icon: SettingsIcon },
+  { id: "appearance", label: "Appearance", icon: Palette },
   { id: "backup", label: "Backup & Export", icon: HardDriveDownload, phase: "Coming Soon" },
 ];
 
@@ -140,6 +148,9 @@ export function SettingsClient({
           />
         )}
         {activeTab === "appearance" && <AppearanceSettings />}
+        {activeTab === "general" && (
+          <GeneralSettings onNavigateToSecurity={() => setActiveTab("security")} />
+        )}
 
         {activeTab !== "dashboard" &&
           activeTab !== "activity" &&
@@ -150,7 +161,8 @@ export function SettingsClient({
           activeTab !== "integrations" &&
           activeTab !== "memory" &&
           activeTab !== "notifications" &&
-          activeTab !== "appearance" && (
+          activeTab !== "appearance" &&
+          activeTab !== "general" && (
             <Empty className="py-20 border rounded-xl bg-card/40">
               <div className="flex flex-col items-center text-center gap-2 max-w-sm">
                 <h3 className="font-semibold text-lg text-foreground">

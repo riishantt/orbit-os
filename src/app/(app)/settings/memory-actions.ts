@@ -124,16 +124,20 @@ export async function deleteMemory(id: string) {
   if (id.startsWith("mem-")) return { success: true };
   const supabase = createSupabaseServerClient();
 
-  await softDeleteEntity(supabase, {
-    table: "memories",
-    id,
-    nameSnapshot: `Memory entry ${id}`,
-    deletedBy: "user",
-    reason: "User manually forgot memory",
-  });
+  try {
+    await softDeleteEntity(supabase, {
+      table: "memories",
+      id,
+      nameSnapshot: `Memory entry ${id}`,
+      deletedBy: "user",
+      reason: "User manually forgot memory",
+    });
 
-  revalidatePath("/settings");
-  return { success: true };
+    revalidatePath("/settings");
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err?.message || "Failed to soft-delete memory" };
+  }
 }
 
 // Fetch active Goals (§13.2)
@@ -198,14 +202,18 @@ export async function deleteGoal(id: string) {
   if (id.startsWith("goal-")) return { success: true };
   const supabase = createSupabaseServerClient();
 
-  await softDeleteEntity(supabase, {
-    table: "goals",
-    id,
-    nameSnapshot: `Goal entry ${id}`,
-    deletedBy: "user",
-    reason: "User manually deleted goal",
-  });
+  try {
+    await softDeleteEntity(supabase, {
+      table: "goals",
+      id,
+      nameSnapshot: `Goal entry ${id}`,
+      deletedBy: "user",
+      reason: "User manually deleted goal",
+    });
 
-  revalidatePath("/settings");
-  return { success: true };
+    revalidatePath("/settings");
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err?.message || "Failed to soft-delete goal" };
+  }
 }

@@ -81,9 +81,17 @@ export function MemorySettings({ initialMemories, initialGoals }: MemorySettings
   };
 
   const handleDelete = async (id: string) => {
-    setMemories((prev) => prev.filter((m) => m.id !== id));
-    await deleteMemory(id);
-    toast.success("Memory forgotten & soft-deleted");
+    if (id.startsWith("mem-")) {
+      toast.info("This is example data — add a real entry to test deletion.");
+      return;
+    }
+    const res = await deleteMemory(id);
+    if (res?.success) {
+      setMemories((prev) => prev.filter((m) => m.id !== id));
+      toast.success("Memory forgotten & soft-deleted");
+    } else {
+      toast.error(res?.error || "Failed to delete memory");
+    }
   };
 
   const handleCreateGoal = async (e: React.FormEvent) => {
@@ -107,9 +115,17 @@ export function MemorySettings({ initialMemories, initialGoals }: MemorySettings
   };
 
   const handleDeleteGoal = async (id: string) => {
-    setGoals((prev) => prev.filter((g) => g.id !== id));
-    toast.success("Goal deleted to Trash repository");
-    await deleteGoal(id);
+    if (id.startsWith("goal-")) {
+      toast.info("This is example data — add a real entry to test deletion.");
+      return;
+    }
+    const res = await deleteGoal(id);
+    if (res?.success) {
+      setGoals((prev) => prev.filter((g) => g.id !== id));
+      toast.success("Goal deleted to Trash repository");
+    } else {
+      toast.error(res?.error || "Failed to delete goal");
+    }
   };
 
   const categories = [
