@@ -10,6 +10,7 @@ export async function GET(request: Request) {
   }
 
   const supabase = createSupabaseServerClient();
+  const now = new Date().toISOString();
 
   // 1. Fetch recent telemetry (§13.1)
   const { data: occurrences } = await supabase
@@ -19,7 +20,6 @@ export async function GET(request: Request) {
     .limit(50);
 
   // 2. Perform automated behavioral pattern extraction
-  // (In full LLM mode, sends occurrence summary to OpenRouter to propose memory entries)
   const autoMemory = {
     category: "behavioral",
     content: "Nightly Cron Observation: Study blocks scheduled before 12:00 PM have an 95% completion rate.",
@@ -39,8 +39,24 @@ export async function GET(request: Request) {
     entityType: "memories",
   });
 
+  // 3. Automated Trash Cleanup (§5.6)
+  const { data: expired } = await supabase
+    .from("trash_index")
+    .delete()
+    .lt("purge_at", now)
+    .select("id, name_snapshot");
+
+  if (expired && expired.length > 0) {
+    await recordEvent(supabase, {
+      actor: "ai",
+      action: "cron.trash_purged",
+      summary: `Automated retention cron purged ${expired.length} expired items from Trash repository`,
+      entityType: "trash_index",
+    });
+  }
+
   return NextResponse.json({
     success: true,
-    message: "Nightly Memory generation cron job completed successfully (§13.1).",
+    message: "Nightly Memory generation and Trash auto-cleanup completed successfully (§13.1, §5.6).",
   });
 }
