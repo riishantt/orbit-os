@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { recordEvent } from "@/lib/db/events";
 import { softDeleteEntity } from "@/lib/db/trash";
+import { getCategoryTree } from "@/app/(app)/tasks/actions";
 
 // Voice commands for acting on an existing task by spoken name ("mark buy
 // groceries as done", "delete the dentist task"). Both actions are
@@ -243,6 +244,53 @@ export async function undoQuickCapture(taskId: string) {
 
 // Parse a raw voice/text capture into a task draft WITHOUT inserting it —
 // used to pre-fill the Add Task modal for the user to review/edit/approve.
+function escapeRegExp(str: string) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+// Substring match, optionally with a same-direction prefix fallback (min 5
+// chars) so a spoken nickname like "Insta" still resolves a category named
+// "Instagram". Prefix matching is opt-in (only used for top-level category
+// names) because at the subcategory/sub-subcategory level it produces false
+// positives against ordinary task verbs — "post" is a legitimate prefix of
+// a sub-subcategory named "Posting" but almost never means it.
+function fuzzyNameMatch(text: string, name: string, allowPrefix = false): boolean {
+  const lowerText = text.toLowerCase();
+  const lowerName = name.toLowerCase().trim();
+  if (!lowerName) return false;
+  if (lowerText.includes(lowerName)) return true;
+  if (!allowPrefix || lowerName.length < 5) return false;
+  const words = lowerText.split(/[^a-z0-9]+/).filter(Boolean);
+  return words.some((w) => w.length >= 5 && (lowerName.startsWith(w) || w.startsWith(lowerName)));
+}
+
+// Strips a matched category/sub/sub-sub name from the title. If the name
+// itself was never literally said (a nickname triggered the match via
+// fuzzyNameMatch's prefix fallback instead), falls back to stripping
+// whichever spoken word actually triggered it, so e.g. "Insta" doesn't
+// linger in the title just because the real name was "Instagram".
+function stripNameMention(working: string, name: string): string {
+  const namePattern = new RegExp(
+    `\\b(?:in|inside|under|to|for|then)?\\s*(?:the\\s+)?${escapeRegExp(name)}\\s*(?:sub-?sub-?category|sub-?category|category)?\\b`,
+    "gi"
+  );
+  if (namePattern.test(working)) return working.replace(namePattern, "");
+
+  const lowerName = name.toLowerCase();
+  return working.replace(/\b[a-zA-Z0-9]+\b/g, (word) => {
+    const lw = word.toLowerCase();
+    return lw.length >= 5 && (lowerName.startsWith(lw) || lw.startsWith(lowerName)) ? "" : word;
+  });
+}
+
+const DAY_NAMES = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+const REMINDER_OPTIONS = [0, 5, 10, 15, 30, 60];
+
+// Turns a raw voice/text capture into a full task draft — every field the
+// Add Task modal can hold, not just the name and category. Everything
+// recognized as a filter (priority, time block, date, due time, reminder,
+// category mention, lead-in phrasing) is stripped out of the working copy
+// as it's matched, so what's left over is just the task title.
 export async function parseTaskDraftFromText(rawText: string) {
   const supabase = createSupabaseServerClient();
   const { data: settingsRow } = await supabase.from("settings").select("*").maybeSingle();
@@ -253,79 +301,182 @@ export async function parseTaskDraftFromText(rawText: string) {
     night: [21, 5],
   };
 
-  const trimmed = rawText.trim();
-  const lower = trimmed.toLowerCase();
+  let working = rawText.trim();
 
+  // --- Priority ---
   let priority: "low" | "medium" | "high" = "low";
-  if (lower.includes("high priority") || lower.includes("urgent") || lower.includes("important")) priority = "high";
-  else if (lower.includes("medium priority") || lower.includes("normal priority")) priority = "medium";
+  if (/\b(high\s+priority|urgent|important)\b/i.test(working)) {
+    priority = "high";
+    working = working.replace(/\b(high\s+priority|urgent|important)\b/gi, "");
+  } else if (/\b(medium|normal)\s+priority\b/i.test(working)) {
+    priority = "medium";
+    working = working.replace(/\b(medium|normal)\s+priority\b/gi, "");
+  } else if (/\blow\s+priority\b/i.test(working)) {
+    priority = "low";
+    working = working.replace(/\blow\s+priority\b/gi, "");
+  }
 
-  let timeBlock: "morning" | "afternoon" | "evening" | "night" = getCurrentTimeBlock(timeBlockHoursSetting);
-  if (lower.includes("morning")) timeBlock = "morning";
-  else if (lower.includes("afternoon")) timeBlock = "afternoon";
-  else if (lower.includes("evening")) timeBlock = "evening";
-  else if (lower.includes("night")) timeBlock = "night";
+  // --- Reminder (parsed before due-time so "10 minutes before" doesn't get
+  // misread as a clock time by the due-time regex below) ---
+  let reminderVal = "default";
+  const remindOffsetMatch = working.match(/\bremind(?:er)?\s*(?:me)?\s*(\d+)\s*(minute|min|hour|hr)s?\s*(?:before)?\b/i);
+  if (remindOffsetMatch) {
+    let mins = parseInt(remindOffsetMatch[1], 10);
+    if (/^h/i.test(remindOffsetMatch[2])) mins *= 60;
+    reminderVal = String(REMINDER_OPTIONS.reduce((a, b) => (Math.abs(b - mins) < Math.abs(a - mins) ? b : a)));
+    working = working.replace(remindOffsetMatch[0], "");
+  } else if (/\bno\s+reminder\b|\bdon'?t\s+remind\s+me\b|\bwithout\s+(?:a\s+)?reminder\b/i.test(working)) {
+    reminderVal = "none";
+    working = working.replace(/\bno\s+reminder\b|\bdon'?t\s+remind\s+me\b|\bwithout\s+(?:a\s+)?reminder\b/gi, "");
+  } else if (/\bremind\s+me\b/i.test(working)) {
+    reminderVal = "0";
+    working = working.replace(/\bremind\s+me\b/gi, "");
+  }
 
-  const targetDate = new Date();
-  if (lower.includes("tomorrow")) targetDate.setDate(targetDate.getDate() + 1);
-  const scheduledDate = targetDate.toISOString().split("T")[0];
-
-  // Try to spot an explicit clock time, e.g. "at 5pm" / "at 5:30 pm" / "at 17:00"
+  // --- Due time, e.g. "at 5pm" / "at 5:30 pm" / "by 17:00" ---
   let dueHour: string | undefined;
   let dueMinute: string | undefined;
-  const timeMatch = lower.match(/\bat\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/);
+  const timeMatch = working.match(/\b(?:at|by)\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/i);
   if (timeMatch) {
     let hour = parseInt(timeMatch[1], 10);
     const minute = timeMatch[2] ? parseInt(timeMatch[2], 10) : 0;
-    const meridiem = timeMatch[3];
+    const meridiem = timeMatch[3]?.toLowerCase();
     if (meridiem === "pm" && hour < 12) hour += 12;
     if (meridiem === "am" && hour === 12) hour = 0;
     if (hour >= 0 && hour <= 23) {
       dueHour = hour.toString().padStart(2, "0");
       dueMinute = minute.toString().padStart(2, "0");
     }
+    working = working.replace(timeMatch[0], "");
   }
 
-  // Fuzzy-match a mentioned category name against existing categories
-  const { data: cats } = await supabase
-    .from("categories")
-    .select("id, name")
-    .is("deleted_at", null)
-    .order("sort_order");
-  let categoryId = "";
-  for (const cat of cats || []) {
-    if (cat.name && lower.includes(cat.name.toLowerCase())) {
-      categoryId = cat.id;
-      break;
+  // --- Time block ---
+  let timeBlock: "morning" | "afternoon" | "evening" | "night" = getCurrentTimeBlock(timeBlockHoursSetting);
+  const timeBlockMatch = working.match(/\b(morning|afternoon|evening|night)\b/i);
+  if (timeBlockMatch) {
+    timeBlock = timeBlockMatch[1].toLowerCase() as typeof timeBlock;
+    working = working.replace(timeBlockMatch[0], "");
+  }
+
+  // --- Date: today / tomorrow / day names (optionally "next X") / "in N days" ---
+  // Each pattern also swallows an optional leading preposition ("by", "on")
+  // so it doesn't leave a dangling word in the title once stripped.
+  const targetDate = new Date();
+  if (/\b(?:by\s+|on\s+)?tomorrow\b/i.test(working)) {
+    targetDate.setDate(targetDate.getDate() + 1);
+    working = working.replace(/\b(?:by\s+|on\s+)?tomorrow\b/gi, "");
+  } else if (/\b(?:by\s+|on\s+)?today\b/i.test(working)) {
+    working = working.replace(/\b(?:by\s+|on\s+)?today\b/gi, "");
+  } else {
+    const dayMatch = working.match(/\b(?:by\s+|on\s+)?(next\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i);
+    const inDaysMatch = working.match(/\bin\s+(\d+)\s+days?\b/i);
+    if (dayMatch) {
+      const wantsNextWeek = !!dayMatch[1];
+      const targetDayIdx = DAY_NAMES.indexOf(dayMatch[2].toLowerCase());
+      let diff = (targetDayIdx - targetDate.getDay() + 7) % 7;
+      if (diff === 0 || wantsNextWeek) diff += 7;
+      targetDate.setDate(targetDate.getDate() + diff);
+      working = working.replace(dayMatch[0], "");
+    } else if (inDaysMatch) {
+      targetDate.setDate(targetDate.getDate() + parseInt(inDaysMatch[1], 10));
+      working = working.replace(inDaysMatch[0], "");
     }
   }
-  if (!categoryId) categoryId = cats?.[0]?.id || "";
+  const scheduledDate = targetDate.toISOString().split("T")[0];
 
-  // Clean the task name: strip common voice-command lead-ins and trailing metadata
-  // the fields above already captured, so the name reads naturally in the modal.
-  let name = trimmed
-    .replace(/^(please\s+)?(add|create|make|new|start)\s+(a\s+|an\s+)?task\s*(to\s+|called\s+|named\s+|for\s+)?/i, "")
+  // --- Category / subcategory / sub-subcategory: search most-specific-first
+  // (a sub-subcategory mention implies its parents) so "add a task in the
+  // sub-subcategory inside Insta, then Account 2, then Posting" resolves the
+  // whole chain from one mention, not just the top-level category. Matching
+  // is exact-substring at the subcategory/sub-subcategory level, and adds a
+  // nickname-friendly prefix fallback only for top-level category names.
+  const tree = await getCategoryTree();
+  let categoryId = "";
+  let subcategoryId = "";
+  let subSubcategoryId = "";
+  const matchedNames: string[] = [];
+
+  subSubLoop: for (const cat of tree) {
+    for (const sub of cat.subcategories) {
+      for (const ss of sub.sub_subcategories) {
+        if (ss.name && fuzzyNameMatch(working, ss.name)) {
+          categoryId = cat.id;
+          subcategoryId = sub.id;
+          subSubcategoryId = ss.id;
+          matchedNames.push(ss.name, sub.name, cat.name);
+          break subSubLoop;
+        }
+      }
+    }
+  }
+
+  if (!subSubcategoryId) {
+    subLoop: for (const cat of tree) {
+      for (const sub of cat.subcategories) {
+        if (sub.name && fuzzyNameMatch(working, sub.name)) {
+          categoryId = cat.id;
+          subcategoryId = sub.id;
+          matchedNames.push(sub.name, cat.name);
+          break subLoop;
+        }
+      }
+    }
+  }
+
+  if (!categoryId) {
+    const cat = tree.find((c) => c.name && fuzzyNameMatch(working, c.name, true));
+    if (cat) {
+      categoryId = cat.id;
+      matchedNames.push(cat.name);
+    }
+  }
+
+  if (!categoryId) categoryId = tree[0]?.id || "";
+
+  // Longest names first so "Account 2" doesn't get partially eaten by a
+  // shorter overlapping strip before its own pattern runs.
+  for (const nm of [...matchedNames].sort((a, b) => b.length - a.length)) {
+    working = stripNameMention(working, nm);
+  }
+
+  // --- Context: only captured when explicitly delimited, so we never guess
+  // free-form trailing speech into the context field and corrupt the title ---
+  let context = "";
+  const contextMatch = working.match(/\b(?:context|notes?|details?)\s*[:\-]\s*(.+)$/i);
+  if (contextMatch) {
+    context = contextMatch[1].trim();
+    working = working.slice(0, contextMatch.index).trim();
+  }
+
+  // --- Whatever's left after every filter above is stripped out is the title ---
+  let name = working
+    .trim()
+    // Leading verb is optional: priority words earlier in the sentence
+    // ("urgent task go to the gym") often leave a bare "task" up front
+    // once "urgent" is stripped, with no create/add/make verb before it.
+    .replace(/^(?:(?:please\s+)?(?:add|create|make|new|start)\s+)?(?:a\s+|an\s+)?task\s*(?:to\s+|called\s+|named\s+|for\s+)?/i, "")
     .replace(/^remind me to\s+/i, "")
     .replace(/^i (need|have) to\s+/i, "")
-    .replace(/\b(high|medium|low|normal)\s+priority\b/i, "")
-    .replace(/\burgent\b/i, "")
-    .replace(/\btomorrow\b/i, "")
-    .replace(/\btoday\b/i, "")
-    .replace(/\bat\s+\d{1,2}(?::\d{2})?\s*(am|pm)?\b/i, "")
     .replace(/\s{2,}/g, " ")
     .trim()
-    .replace(/^[,.\-\s]+|[,.\-\s]+$/g, "");
-  if (!name) name = trimmed;
+    .replace(/^[,.\-\s]+|[,.\-\s]+$/g, "")
+    .replace(/\s+(and|with|by|at|on)[,.\s]*$/i, "")
+    .trim();
+  if (!name) name = rawText.trim();
   name = name.charAt(0).toUpperCase() + name.slice(1);
 
   return {
     name,
     categoryId,
+    subcategoryId,
+    subSubcategoryId,
     priority,
     scheduledDate,
     timeBlock,
     dueHour: dueHour ?? "09",
     dueMinute: dueMinute ?? "00",
+    reminderVal,
+    context,
   };
 }
 

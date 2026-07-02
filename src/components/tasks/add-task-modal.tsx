@@ -36,11 +36,15 @@ import type { PriorityEnum, TimeBlockEnum } from "@/lib/supabase/types";
 export interface AddTaskDraft {
   name?: string;
   categoryId?: string;
+  subcategoryId?: string;
+  subSubcategoryId?: string;
   priority?: PriorityEnum;
   scheduledDate?: string;
   dueHour?: string;
   dueMinute?: string;
   timeBlock?: TimeBlockEnum;
+  /** One of the Reminder select's values: "default" | "none" | "0" | "5" | "10" | "15" | "30" | "60". */
+  reminderVal?: string;
   context?: string;
 }
 
@@ -80,10 +84,10 @@ export function AddTaskModal({ categories, open: openProp, onOpenChange, initial
   const [dueHour, setDueHour] = useState(initialValues?.dueHour ?? "09");
   const [dueMinute, setDueMinute] = useState(initialValues?.dueMinute ?? "00");
   const [categoryId, setCategoryId] = useState<string>(initialValues?.categoryId || categories[0]?.id || "");
-  const [subcategoryId, setSubcategoryId] = useState<string>("");
-  const [subSubcategoryId, setSubSubcategoryId] = useState<string>("");
+  const [subcategoryId, setSubcategoryId] = useState<string>(initialValues?.subcategoryId ?? "");
+  const [subSubcategoryId, setSubSubcategoryId] = useState<string>(initialValues?.subSubcategoryId ?? "");
   const [priority, setPriority] = useState<PriorityEnum>(initialValues?.priority ?? "low");
-  const [reminderVal, setReminderVal] = useState<string>("default");
+  const [reminderVal, setReminderVal] = useState<string>(initialValues?.reminderVal ?? "default");
   const [context, setContext] = useState(initialValues?.context ?? "");
 
   const selectedCategory = localCategories.find((c) => c.id === categoryId);
