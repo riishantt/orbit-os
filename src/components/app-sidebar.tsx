@@ -16,6 +16,7 @@ import {
   Sun,
   Moon,
   Monitor,
+  StickyNote,
 } from "lucide-react";
 import {
   Sidebar,
@@ -40,6 +41,7 @@ const NAV_ITEMS = [
   { title: "Daily Flow", url: "/", icon: CalendarCheck },
   { title: "Tasks", url: "/tasks", icon: ListTodo },
   { title: "Habits", url: "/habits", icon: Repeat },
+  { title: "Notes", url: "/notes", icon: StickyNote },
   { title: "AI", url: "/ai", icon: Sparkles },
   { title: "Briefing", url: "/briefing", icon: Newspaper },
   { title: "Trash", url: "/trash", icon: Trash2 },
