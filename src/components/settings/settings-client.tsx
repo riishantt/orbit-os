@@ -26,6 +26,7 @@ import { MemorySettings } from "@/components/settings/memory-settings";
 import { DashboardSettings } from "@/components/settings/dashboard-settings";
 import { ActivityLogSettings } from "@/components/settings/activity-log-settings";
 import { NotificationsSettings } from "@/components/settings/notifications-settings";
+import { GeneralSettings } from "@/components/settings/general-settings";
 import type { CategoryTreeItem } from "@/app/(app)/tasks/actions";
 import type { SystemStats } from "@/app/(app)/settings/integrations-actions";
 
@@ -41,17 +42,24 @@ interface SettingsClientProps {
   initialSubscriptions: any[];
 }
 
-const TABS = [
-  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, phase: "Phase 6" },
-  { id: "activity", label: "Activity Log", icon: History, phase: "Phase 6" },
-  { id: "categories", label: "Categories", icon: FolderTree, phase: "Phase 2" },
-  { id: "security", label: "Security & PIN", icon: Shield, phase: "Phase 2" },
+interface TabItem {
+  id: string;
+  label: string;
+  icon: any;
+  phase?: string;
+}
+
+const TABS: TabItem[] = [
+  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { id: "activity", label: "Activity Log", icon: History },
+  { id: "categories", label: "Categories", icon: FolderTree },
+  { id: "security", label: "Security & PIN", icon: Shield },
   { id: "philosophy", label: "Orbit Philosophy", icon: Sparkles, phase: "Phase 2" },
-  { id: "ai", label: "AI Configuration", icon: Bot, phase: "Phase 3" },
-  { id: "integrations", label: "Integrations & Health", icon: Plug, phase: "Phase 3" },
-  { id: "memory", label: "AI Memory & Goals", icon: Brain, phase: "Phase 5" },
-  { id: "notifications", label: "Notifications", icon: Bell, phase: "Phase 7" },
-  { id: "general", label: "General", icon: SettingsIcon, phase: "Phase 2 Stub" },
+  { id: "ai", label: "AI Configuration", icon: Bot },
+  { id: "integrations", label: "Integrations & Health", icon: Plug },
+  { id: "memory", label: "AI Memory & Goals", icon: Brain },
+  { id: "notifications", label: "Notifications", icon: Bell },
+  { id: "general", label: "General", icon: SettingsIcon },
   { id: "appearance", label: "Appearance", icon: Palette, phase: "Phase 2 Stub" },
   { id: "backup", label: "Backup & Export", icon: HardDriveDownload, phase: "Coming Soon" },
 ];
@@ -93,14 +101,16 @@ export function SettingsClient({
                   <Icon className="size-4 shrink-0" />
                   <span>{tab.label}</span>
                 </div>
-                <span
-                  className={cn(
-                    "text-[10px] px-1.5 py-0.2 rounded font-mono hidden lg:inline-block",
-                    isActive ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-muted-foreground"
-                  )}
-                >
-                  {tab.phase}
-                </span>
+                {tab.phase ? (
+                  <span
+                    className={cn(
+                      "text-[10px] px-1.5 py-0.2 rounded font-mono hidden lg:inline-block",
+                      isActive ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-muted-foreground"
+                    )}
+                  >
+                    {tab.phase}
+                  </span>
+                ) : null}
               </button>
             );
           })}
@@ -136,6 +146,9 @@ export function SettingsClient({
             initialSettings={initialSettings}
           />
         )}
+        {activeTab === "general" && (
+          <GeneralSettings onNavigateToSecurity={() => setActiveTab("security")} />
+        )}
 
         {activeTab !== "dashboard" &&
           activeTab !== "activity" &&
@@ -145,7 +158,8 @@ export function SettingsClient({
           activeTab !== "ai" &&
           activeTab !== "integrations" &&
           activeTab !== "memory" &&
-          activeTab !== "notifications" && (
+          activeTab !== "notifications" &&
+          activeTab !== "general" && (
             <Empty className="py-20 border rounded-xl bg-card/40">
               <div className="flex flex-col items-center text-center gap-2 max-w-sm">
                 <h3 className="font-semibold text-lg text-foreground">
