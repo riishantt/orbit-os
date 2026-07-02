@@ -46,7 +46,7 @@ const TABS = [
   { id: "activity", label: "Activity Log", icon: History, phase: "Phase 6" },
   { id: "categories", label: "Categories", icon: FolderTree, phase: "Phase 2" },
   { id: "security", label: "Security & PIN", icon: Shield, phase: "Phase 2" },
-  { id: "philosophy", label: "Orbit Philosophy", icon: Sparkles, phase: "Phase 2" },
+  { id: "philosophy", label: "Orbit Philosophy", icon: Sparkles, phase: "" },
   { id: "ai", label: "AI Configuration", icon: Bot, phase: "Phase 3" },
   { id: "integrations", label: "Integrations & Health", icon: Plug, phase: "Phase 3" },
   { id: "memory", label: "AI Memory & Goals", icon: Brain, phase: "Phase 5" },
