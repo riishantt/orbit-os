@@ -235,7 +235,7 @@ export async function searchEverything(query: string, filter: string = "all") {
   return results;
 }
 
-// AI Chat Processor with Tool Calling Action Architecture (§13)
+// AI Chat Processor with Tool Calling Action Architecture
 export interface ExecutionStep {
   id: string;
   tier: "safe" | "structural" | "destructive";
@@ -309,7 +309,7 @@ export async function processAIChatMessage(userMessage: string, history: Array<{
     };
   }
 
-  // Default conversational response with actionable advice (§11 rule: AI never just states a problem)
+  // Default conversational response with actionable advice
   return {
     reply: `I've analyzed your current workflow and tasks. You have 3 items left in your afternoon block. Would you like me to focus your dashboard on the current time block or capture a new task for tonight?`,
     executionPlan: null,

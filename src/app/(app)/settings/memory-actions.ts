@@ -90,7 +90,7 @@ export async function deleteMemory(id: string) {
   }
 }
 
-// Fetch active Goals (§13.2)
+// Fetch active Goals
 export async function getGoals() {
   const supabase = createSupabaseServerClient();
   const { data, error } = await supabase

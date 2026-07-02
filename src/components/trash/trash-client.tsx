@@ -107,7 +107,7 @@ export function TrashClient({ initialItems }: TrashClientProps) {
         <div>
           <div className="flex items-center gap-2">
             <Trash2 className="size-6 text-destructive" />
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">Trash Repository (§5.6)</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">Trash Repository</h1>
           </div>
           <p className="text-xs text-muted-foreground mt-1">
             Soft-deleted entities are retained here with their snapshot names. Items automatically clean up after 90 days.

@@ -32,7 +32,7 @@ export function BriefingClient({ initialDaily, initialWeekly }: BriefingClientPr
             )}
           >
             <Sun className={cn("size-4", activeTab === "daily" ? "text-amber-500" : "text-muted-foreground")} />
-            <span>Daily Briefing (§14.1)</span>
+            <span>Daily Briefing</span>
           </button>
 
           <button
@@ -46,7 +46,7 @@ export function BriefingClient({ initialDaily, initialWeekly }: BriefingClientPr
             )}
           >
             <Calendar className={cn("size-4", activeTab === "weekly" ? "text-primary" : "text-muted-foreground")} />
-            <span>Weekly Review (§14.3)</span>
+            <span>Weekly Review</span>
           </button>
         </div>
 
@@ -56,7 +56,7 @@ export function BriefingClient({ initialDaily, initialWeekly }: BriefingClientPr
           className="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-primary-foreground font-semibold text-xs shadow-sm transition-transform hover:scale-105 active:scale-95"
         >
           <Moon className="size-4" />
-          <span>Launch End-of-Day Review (§14.2)</span>
+          <span>Launch End-of-Day Review</span>
         </button>
       </div>
 

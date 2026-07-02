@@ -137,12 +137,12 @@ export function MemorySettings({ initialMemories, initialGoals }: MemorySettings
 
   return (
     <div className="flex flex-col gap-8 max-w-5xl">
-      {/* Header & Evolution Summary (§13.4) */}
+      {/* Header & Evolution Summary */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4">
         <div>
           <h3 className="text-lg font-semibold flex items-center gap-2">
             <Brain className="size-5 text-primary" />
-            <span>AI Memory & Goals (§13)</span>
+            <span>AI Memory & Goals</span>
           </h3>
           <p className="text-sm text-muted-foreground">
             Inspect, edit, pin, lock, or permanently forget any observation stored in Orbit&apos;s AI Memory.
@@ -178,12 +178,12 @@ export function MemorySettings({ initialMemories, initialGoals }: MemorySettings
         })}
       </div>
 
-      {/* Goals Section (§13.2) */}
+      {/* Goals Section */}
       <div className="flex flex-col gap-3 border rounded-2xl p-5 bg-card">
         <div className="flex items-center justify-between">
           <h4 className="font-semibold text-sm flex items-center gap-2">
             <Target className="size-4 text-amber-500" />
-            <span>AI Reasoning Goals Layer (§13.2)</span>
+            <span>AI Reasoning Goals Layer</span>
           </h4>
           <span className="text-xs text-muted-foreground">Not shown in task dropdowns — powers AI recommendations</span>
         </div>
@@ -265,7 +265,7 @@ export function MemorySettings({ initialMemories, initialGoals }: MemorySettings
                       </div>
                     </div>
 
-                    {/* Memory Manager Controls (§13.4) */}
+                    {/* Memory Manager Controls */}
                     <div className="flex items-center gap-1 shrink-0 self-end sm:self-center">
                       <Button
                         size="icon"

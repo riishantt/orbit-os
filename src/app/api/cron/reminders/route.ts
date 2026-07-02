@@ -212,7 +212,7 @@ export async function GET(request: Request) {
           const payload = JSON.stringify({
             title: "Orbit Habit Reminder",
             body,
-            silent: true, // Habits always silent (§15 & Req 5)
+            silent: true, // Habits always silent
             url: "/habits",
           });
 
@@ -256,7 +256,7 @@ export async function GET(request: Request) {
     await recordEvent(supabase, {
       actor: "ai",
       action: "cron.reminders_dispatched",
-      summary: `Dispatched ${sentCount} Web Push reminders via VAPID deterministic templates (§15)`,
+      summary: `Dispatched ${sentCount} Web Push reminders via VAPID deterministic templates`,
       entityType: "notification_subscriptions",
     });
   }
@@ -264,6 +264,6 @@ export async function GET(request: Request) {
   return NextResponse.json({
     success: true,
     dispatchedCount: sentCount,
-    message: "Reminder dispatch cron job completed (§15).",
+    message: "Reminder dispatch cron job completed.",
   });
 }

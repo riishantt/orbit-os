@@ -34,6 +34,6 @@ export async function GET(request: Request) {
   return NextResponse.json({
     success: true,
     purgedCount: expired?.length || 0,
-    message: "Trash auto-cleanup cron completed successfully (§5.6).",
+    message: "Trash auto-cleanup cron completed successfully.",
   });
 }

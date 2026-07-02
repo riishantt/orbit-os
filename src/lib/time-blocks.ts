@@ -1,6 +1,6 @@
 /**
  * Time-block utilities used across Daily Flow, Tasks, Habits, and Settings.
- * Default hours come from §5.11; the user can override in settings.time_block_hours.
+ * The user can override default hours in settings.time_block_hours.
  */
 
 import type { TimeBlockEnum, Json } from "@/lib/supabase/types";
@@ -26,7 +26,7 @@ export const TIME_BLOCK_ICONS: Record<TimeBlockEnum, string> = {
   night: "🌙",
 };
 
-/** Default ranges from §5.11 — [startHour, endHour) in 24h clock. */
+/** Default ranges in [startHour, endHour) 24h clock. */
 export const DEFAULT_TIME_BLOCK_HOURS: Record<TimeBlockEnum, [number, number]> = {
   morning: [5, 12],
   afternoon: [12, 17],
@@ -77,7 +77,7 @@ export function getCurrentTimeBlock(
 
 /**
  * Check whether a given time block has elapsed for the day.
- * Used for rollover computation: §8 says occurrences whose block has fully
+ * Used for rollover computation: occurrences whose block has fully
  * elapsed and completed_at IS NULL are displayed in the current block.
  */
 export function isBlockElapsed(
@@ -90,7 +90,7 @@ export function isBlockElapsed(
   const blockIdx = TIME_BLOCK_ORDER.indexOf(block);
   // A block is elapsed if it comes before the current block in the day order.
   // Night is a special case — it's the last block of the day, so it
-  // never rolls into tomorrow (§5.2: "Night occurrences that finish incomplete
+  // never rolls into tomorrow ("Night occurrences that finish incomplete
   // do not roll into tomorrow; they're simply missed for stats purposes").
   return blockIdx < currentIdx;
 }

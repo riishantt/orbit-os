@@ -17,7 +17,7 @@ export async function getReports(type?: "daily_briefing" | "eod_review" | "weekl
   return data;
 }
 
-// Generate or fetch today's Daily Briefing (§14.1)
+// Generate or fetch today's Daily Briefing
 export async function getOrGenerateDailyBriefing() {
   const today = new Date().toISOString().split("T")[0];
   const supabase = createSupabaseServerClient();
@@ -33,7 +33,7 @@ export async function getOrGenerateDailyBriefing() {
   return null;
 }
 
-// Submit End-of-Day Review (§14.2)
+// Submit End-of-Day Review
 export async function submitEodReview(responses: {
   rating: number;
   slowedDownFactors: string[];
@@ -83,7 +83,7 @@ export async function submitEodReview(responses: {
   return { success: true, report: inserted };
 }
 
-// Generate or fetch Sunday Weekly Review (§14.3)
+// Generate or fetch Sunday Weekly Review
 export async function getOrGenerateWeeklyReview() {
   const today = new Date().toISOString().split("T")[0];
   const supabase = createSupabaseServerClient();

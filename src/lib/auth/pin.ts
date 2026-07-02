@@ -55,7 +55,7 @@ export { SESSION_COOKIE_NAME };
 
 /**
  * Lockout backoff tiers, keyed by how many groups of 5 consecutive failures
- * have accumulated: 5-9 fails -> 15min, 10-14 -> 30min, 15+ -> 60min (§7).
+ * have accumulated: 5-9 fails -> 15min, 10-14 -> 30min, 15+ -> 60min.
  */
 export function computeLockoutMs(failedAttempts: number): number | null {
   if (failedAttempts < 5) return null;

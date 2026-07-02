@@ -37,7 +37,7 @@ export function DashboardSettings({ overview, onNavigateToActivity }: DashboardS
       <div className="border-b pb-4">
         <h3 className="text-lg font-semibold flex items-center gap-2">
           <LayoutDashboard className="size-5 text-primary" />
-          <span>Command-Center Dashboard (§10)</span>
+          <span>Command-Center Dashboard</span>
         </h3>
         <p className="text-sm text-muted-foreground mt-1">
           High-leverage system summary aggregating live completion telemetry, AI reasoning metrics, and recent activity.
@@ -109,7 +109,7 @@ export function DashboardSettings({ overview, onNavigateToActivity }: DashboardS
           </div>
         </div>
 
-        {/* Recent Activity Card linking to Activity Log subsection (§10) */}
+        {/* Recent Activity Card linking to Activity Log */}
         <div className="p-5 rounded-2xl border bg-card flex flex-col justify-between gap-4">
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between">

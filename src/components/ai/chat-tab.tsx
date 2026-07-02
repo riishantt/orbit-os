@@ -132,7 +132,7 @@ export function ChatTab() {
                 {m.content}
               </div>
 
-              {/* Execution Plan Card (§13 Action Architecture) */}
+              {/* Execution Plan Card */}
               {m.executionPlan && m.executionPlan.length > 0 && (
                 <div className="border rounded-2xl p-4 bg-background shadow-sm flex flex-col gap-3">
                   <div className="flex items-center justify-between border-b pb-2">
@@ -146,7 +146,7 @@ export function ChatTab() {
                       </span>
                     ) : (
                       <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 font-medium">
-                        Requires Confirmation (§13)
+                        Requires Confirmation
                       </span>
                     )}
                   </div>

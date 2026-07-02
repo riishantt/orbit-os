@@ -29,7 +29,7 @@ export function WeeklyReviewView({ review }: WeeklyReviewViewProps) {
       <div className="border-b pb-4">
         <div className="flex items-center gap-2">
           <Calendar className="size-6 text-primary" />
-          <h2 className="text-2xl font-bold tracking-tight text-foreground">Sunday Weekly Review (§14.3)</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-foreground">Sunday Weekly Review</h2>
         </div>
         <p className="text-xs text-muted-foreground mt-1">
           Auto-generated every Sunday night by Vercel Cron analyzing the past 7 days of occurrence telemetry.

@@ -14,7 +14,7 @@ export interface RecordEventInput {
 }
 
 /**
- * Every mutation in Orbit writes an `events` row (§5.5, §16 decision 15) —
+ * Every mutation in Orbit writes an `events` row —
  * call this from every Server Action / Route Handler that creates, updates,
  * or deletes anything, starting in Phase 1, so Activity Log/Dashboard/
  * Notification Center never need a retrofit.

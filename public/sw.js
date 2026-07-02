@@ -28,7 +28,7 @@ self.addEventListener("fetch", (event) => {
   );
 });
 
-// Handle incoming Web Push notifications via VAPID (§15)
+// Handle incoming Web Push notifications via VAPID
 self.addEventListener("push", (event) => {
   if (!event.data) return;
   try {

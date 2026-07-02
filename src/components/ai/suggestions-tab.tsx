@@ -46,10 +46,10 @@ export function SuggestionsTab({ initialSuggestions }: SuggestionsTabProps) {
       <div>
         <h3 className="text-lg font-semibold flex items-center gap-2">
           <Lightbulb className="size-5 text-amber-500" />
-          <span>AI Coaching & Insights (§11)</span>
+          <span>AI Coaching & Insights</span>
         </h3>
         <p className="text-sm text-muted-foreground">
-          Every suggestion is generated with explainable reasoning stored at creation time (§13.3).
+          Every suggestion is generated with explainable reasoning stored at creation time.
         </p>
       </div>
 
@@ -94,7 +94,7 @@ export function SuggestionsTab({ initialSuggestions }: SuggestionsTabProps) {
 
               {/* Action & Explainability Buttons */}
               <div className="flex items-center gap-2 shrink-0 self-end md:self-center">
-                {/* Explainability "Why?" Button (§13.3) */}
+                {/* Explainability "Why?" Button */}
                 {s.reasoning && (
                   <Button
                     size="sm"
@@ -146,7 +146,7 @@ export function SuggestionsTab({ initialSuggestions }: SuggestionsTabProps) {
         </div>
       )}
 
-      {/* Explainable Reasoning Dialog (§13.3) */}
+      {/* Explainable Reasoning Dialog */}
       <Dialog open={!!selectedReasoning} onOpenChange={(open) => !open && setSelectedReasoning(null)}>
         <DialogContent className="max-w-md p-6 rounded-2xl">
           <DialogHeader>

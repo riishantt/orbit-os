@@ -238,7 +238,7 @@ export function NotificationsSettings({
       <div className="border-b pb-4">
         <h3 className="text-lg font-semibold flex items-center gap-2">
           <Bell className="size-5 text-primary" />
-          <span>Push Notifications & Scheduling (§15)</span>
+          <span>Push Notifications & Scheduling</span>
         </h3>
         <p className="text-sm text-muted-foreground mt-1">
           Configure time-sensitive Web Push alerts. Orbit never sends AI summary spam — notifications are strictly for reminders.
@@ -276,11 +276,11 @@ export function NotificationsSettings({
         </Button>
       </div>
 
-      {/* iOS PWA Requirement Note (§15 Constraint) */}
+      {/* iOS PWA Requirement Note */}
       <div className="p-4 rounded-2xl border border-amber-500/30 bg-amber-500/5 flex items-start gap-3 text-xs text-muted-foreground">
         <Smartphone className="size-5 text-amber-500 shrink-0 mt-0.5" />
         <div className="flex flex-col gap-1">
-          <span className="font-semibold text-foreground">Important Note for iPhone & iPad Users (§15 Constraint)</span>
+          <span className="font-semibold text-foreground">Important Note for iPhone & iPad Users</span>
           <span>
             Apple iOS requires web applications to be added to your Home Screen (as a Progressive Web App) before Web Push notifications can be received. Tap Share → &quot;Add to Home Screen&quot; in Brave or Safari.
           </span>
@@ -317,7 +317,7 @@ export function NotificationsSettings({
           </p>
         </Field>
 
-        {/* Quiet Hours (§15) */}
+        {/* Quiet Hours */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
           <Field>
             <FieldLabel className="flex items-center gap-1.5">

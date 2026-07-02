@@ -51,7 +51,7 @@ export function DailyBriefingView({ initialBriefing, onOpenEod }: DailyBriefingV
 
   return (
     <div className="flex flex-col gap-8 max-w-4xl mx-auto pb-12">
-      {/* Top Header & Style Controls (§14.1) */}
+      {/* Top Header & Style Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4">
         <div>
           <div className="flex items-center gap-2">
@@ -59,7 +59,7 @@ export function DailyBriefingView({ initialBriefing, onOpenEod }: DailyBriefingV
             <h2 className="text-2xl font-bold tracking-tight text-foreground">Daily Briefing</h2>
           </div>
           <p className="text-xs text-muted-foreground mt-1">
-            Generated each morning from your telemetry, AI memories, and course schedules (§14.1).
+            Generated each morning from your telemetry, AI memories, and course schedules.
           </p>
         </div>
 
@@ -170,7 +170,7 @@ export function DailyBriefingView({ initialBriefing, onOpenEod }: DailyBriefingV
         <div className="flex flex-col gap-3">
           <h4 className="font-semibold text-sm flex items-center gap-2 text-foreground">
             <GraduationCap className="size-4 text-primary" />
-            <span>Course Learning Tracking (§14.1)</span>
+            <span>Course Learning Tracking</span>
           </h4>
           {(briefing.learning || []).map((l: any, idx: number) => (
             <div key={idx} className="p-4 rounded-xl border bg-card flex flex-col gap-3">

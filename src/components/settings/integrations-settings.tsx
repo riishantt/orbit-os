@@ -89,7 +89,7 @@ export function IntegrationsSettings({
             <span>Integrations & System Health</span>
           </h3>
           <p className="text-sm text-muted-foreground">
-            On-demand diagnostic health checks, storage monitoring, and telemetry overrides (§10a).
+            On-demand diagnostic health checks, storage monitoring, and telemetry overrides.
           </p>
         </div>
 

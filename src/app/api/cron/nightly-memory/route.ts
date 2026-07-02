@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   const supabase = createSupabaseServerClient();
   const now = new Date().toISOString();
 
-  // 1. Fetch recent telemetry (§13.1)
+  // 1. Fetch recent telemetry
   const { data: occurrences } = await supabase
     .from("task_occurrences")
     .select("*")
@@ -46,7 +46,7 @@ export async function GET(request: Request) {
     entityType: "memories",
   });
 
-  // 3. Automated Trash Cleanup (§5.6)
+  // 3. Automated Trash Cleanup
   const { data: expired } = await supabase
     .from("trash_index")
     .delete()
@@ -64,6 +64,6 @@ export async function GET(request: Request) {
 
   return NextResponse.json({
     success: true,
-    message: "Nightly Memory generation and Trash auto-cleanup completed successfully (§13.1, §5.6).",
+    message: "Nightly Memory generation and Trash auto-cleanup completed successfully.",
   });
 }

@@ -70,7 +70,7 @@ export function EodReviewModal({ open, onOpenChange }: EodReviewModalProps) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-xl">
             <Moon className="size-5 text-primary" />
-            <span>End-of-Day Review (§14.2)</span>
+            <span>End-of-Day Review</span>
           </DialogTitle>
           <p className="text-xs text-muted-foreground">
             Questions ask only what telemetry cannot automatically detect. Feeds tonight&apos;s AI analysis.
@@ -141,7 +141,7 @@ export function EodReviewModal({ open, onOpenChange }: EodReviewModalProps) {
             </div>
           </Field>
 
-          {/* Learning Progress Slider/Input (§14.2 Partial progress) */}
+          {/* Learning Progress Slider/Input */}
           <Field>
             <FieldLabel className="flex items-center justify-between">
               <span className="flex items-center gap-1.5">

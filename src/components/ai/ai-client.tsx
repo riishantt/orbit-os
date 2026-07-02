@@ -75,7 +75,7 @@ function InsightsTab({ initialSuggestions }: { initialSuggestions: any[] }) {
       <div>
         <h3 className="text-lg font-semibold flex items-center gap-2">
           <Sparkles className="size-5 text-primary" />
-          <span>Behavioral Pattern Insights (§5.8)</span>
+          <span>Behavioral Pattern Insights</span>
         </h3>
         <p className="text-sm text-muted-foreground">
           Deep patterns discovered from recent task occurrences and habit telemetry.
@@ -241,7 +241,7 @@ export function AiClient({ initialSuggestions }: AiClientProps) {
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-bold tracking-tight text-foreground">AI Intelligence Center</h1>
         <p className="text-sm text-muted-foreground">
-          Interact with Orbit via natural language, voice transcription, and tool-calling execution plans (§4 & §13).
+          Interact with Orbit via natural language, voice transcription, and tool-calling execution plans.
         </p>
       </div>
 

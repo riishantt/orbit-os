@@ -38,7 +38,7 @@ async function getTrashRetentionDays(supabase: SupabaseClient<Database>) {
 }
 
 /**
- * Soft-deletes a row and writes its trash_index entry atomically (§5.6) via
+ * Soft-deletes a row and writes its trash_index entry atomically via
  * the `soft_delete_entity` Postgres function — this is the only sanctioned
  * way to delete a trashable entity; never call `.update({ deleted_at })`
  * directly on these tables.
@@ -70,7 +70,7 @@ export async function softDeleteEntity(
   return data as string;
 }
 
-/** Restores a trashed entity and removes its trash_index row (§5.6). */
+/** Restores a trashed entity and removes its trash_index row. */
 export async function restoreEntity(
   supabase: SupabaseClient<Database>,
   trashId: string

@@ -34,7 +34,7 @@ export function ActivityLogSettings({ initialEvents }: ActivityLogSettingsProps)
       <div className="border-b pb-4">
         <h3 className="text-lg font-semibold flex items-center gap-2">
           <History className="size-5 text-primary" />
-          <span>Activity Log & Audit Feed (§5.5 & §10)</span>
+          <span>Activity Log & Audit Feed</span>
         </h3>
         <p className="text-sm text-muted-foreground mt-1">
           Complete immutable audit history showing who changed what and when. Merges the Notification Center and Activity Log.
