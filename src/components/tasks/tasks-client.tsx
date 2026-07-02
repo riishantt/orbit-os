@@ -19,9 +19,12 @@ export function TasksClient({ categories, allTasks }: TasksClientProps) {
   const [view, setView] = useState<"column" | "kanban">("column");
   const [showArchived, setShowArchived] = useState(false);
 
-  // 3-level Category drill-down state — defaults to the first category since
-  // there is no more "All Categories" option (tasks require a category to exist)
-  const [selectedCatId, setSelectedCatId] = useState<string | null>(categories[0]?.id ?? null);
+  // 3-level Category drill-down state. Defaults to null (no filter, every
+  // category's tasks visible) — defaulting this to categories[0] previously
+  // made tasks in any other category silently disappear from both the list
+  // and Kanban views. Removing the "All Categories" *option* just means
+  // there's no button to explicitly return to this state after narrowing.
+  const [selectedCatId, setSelectedCatId] = useState<string | null>(null);
   const [selectedSubcatId, setSelectedSubcatId] = useState<string | null>(null);
   const [selectedSubSubcatId, setSelectedSubSubcatId] = useState<string | null>(null);
 
