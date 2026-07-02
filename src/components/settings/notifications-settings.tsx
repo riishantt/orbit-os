@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import {
   Bell,
@@ -8,7 +8,6 @@ import {
   Moon,
   Clock,
   Smartphone,
-  CheckCircle2,
   AlertCircle,
   Volume2,
   VolumeX,
@@ -26,6 +25,7 @@ import {
 import { cn } from "@/lib/utils";
 import {
   subscribeToPushNotifications,
+  unsubscribeFromPushNotifications,
   updateNotificationSettings,
 } from "@/app/(app)/settings/notifications-actions";
 
@@ -43,17 +43,75 @@ const REMINDER_OFFSETS = [
   { value: 60, label: "1 hour before" },
 ];
 
+function urlBase64ToUint8Array(base64String: string) {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding)
+    .replace(/\-/g, "+")
+    .replace(/_/g, "/");
+
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
 export function NotificationsSettings({
   initialSubscriptions,
   initialSettings = {},
 }: NotificationsSettingsProps) {
   const [subscriptions, setSubscriptions] = useState<any[]>(initialSubscriptions);
   const [pushEnabled, setPushEnabled] = useState(initialSubscriptions.length > 0);
-  const [quietStart, setQuietStart] = useState("22:30");
-  const [quietEnd, setQuietEnd] = useState("06:30");
-  const [defaultOffset, setDefaultOffset] = useState<number>(10);
-  const [priority, setPriority] = useState("normal");
+  const [permState, setPermState] = useState<"not_supported" | "default" | "granted" | "denied">("default");
+
+  const [quietStart, setQuietStart] = useState(() => {
+    const q = initialSettings?.quiet_hours;
+    if (typeof q === "object" && q !== null) return q.start || "22:30";
+    return "22:30";
+  });
+  const [quietEnd, setQuietEnd] = useState(() => {
+    const q = initialSettings?.quiet_hours;
+    if (typeof q === "object" && q !== null) return q.end || "06:30";
+    return "06:30";
+  });
+  const [defaultOffset, setDefaultOffset] = useState<number>(() => {
+    const v = initialSettings?.default_reminder_offset;
+    return typeof v === "number" ? v : 10;
+  });
+  const [priority, setPriority] = useState(() => {
+    const v = initialSettings?.notification_priority_default;
+    return typeof v === "string" ? v : "normal";
+  });
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !("Notification" in window) || !("serviceWorker" in navigator)) {
+      setPermState("not_supported");
+      setPushEnabled(false);
+      return;
+    }
+
+    const currentPerm = Notification.permission;
+    setPermState(currentPerm as any);
+
+    if (currentPerm === "granted") {
+      navigator.serviceWorker.ready.then((reg) => {
+        reg.pushManager.getSubscription().then((sub) => {
+          if (sub) {
+            setPushEnabled(true);
+          } else {
+            setPushEnabled(false);
+          }
+        }).catch(() => {
+          setPushEnabled(false);
+        });
+      });
+    } else {
+      setPushEnabled(false);
+    }
+  }, []);
 
   const handleTogglePush = async () => {
     if (loading) return;
@@ -61,31 +119,80 @@ export function NotificationsSettings({
 
     try {
       if (!pushEnabled) {
-        // Request Notification permission
-        if (typeof window !== "undefined" && "Notification" in window) {
-          const perm = await Notification.requestPermission();
-          if (perm === "granted") {
-            // Mock VAPID enrollment or real subscription
-            const mockSub = {
-              endpoint: `https://fcm.googleapis.com/fcm/send/mock-${Date.now()}`,
-              keys: { p256dh: "mock_p256dh_key", auth: "mock_auth_secret" },
-            };
-            const res = await subscribeToPushNotifications(mockSub, "Current Browser (PWA)");
-            if (res.success && res.subscription) {
-              setSubscriptions((prev) => [...prev, res.subscription]);
-              setPushEnabled(true);
-              toast.success("Web Push Notifications enabled successfully!");
-            }
+        if (typeof window === "undefined" || !("Notification" in window) || !("serviceWorker" in navigator)) {
+          toast.error("Web Push is not supported in this browser environment.");
+          return;
+        }
+
+        const perm = await Notification.requestPermission();
+        setPermState(perm as any);
+
+        if (perm === "granted") {
+          const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+          if (!vapidKey) {
+            toast.error("VAPID public key is missing in environment configuration.");
+            return;
+          }
+
+          const registration = await navigator.serviceWorker.ready;
+          let sub = await registration.pushManager.getSubscription();
+          if (!sub) {
+            sub = await registration.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: urlBase64ToUint8Array(vapidKey),
+            });
+          }
+
+          const subJson = sub.toJSON();
+          if (!subJson.endpoint || !subJson.keys?.p256dh || !subJson.keys?.auth) {
+            toast.error("Failed to retrieve push subscription keys.");
+            return;
+          }
+
+          const res = await subscribeToPushNotifications({
+            endpoint: subJson.endpoint,
+            keys: {
+              p256dh: subJson.keys.p256dh,
+              auth: subJson.keys.auth,
+            },
+          }, "Current Browser (PWA)");
+
+          if (res.success && res.subscription) {
+            setSubscriptions((prev) => [
+              ...prev.filter((s) => s.endpoint !== subJson.endpoint),
+              res.subscription,
+            ]);
+            setPushEnabled(true);
+            toast.success("Web Push Notifications enabled successfully!");
           } else {
-            toast.error("Notification permissions were denied by browser settings.");
+            toast.error(res.error || "Failed to save push subscription.");
           }
         } else {
-          toast.error("Web Push is not supported in this browser environment.");
+          toast.error("Notification permissions were denied by browser settings.");
         }
       } else {
+        if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+          const registration = await navigator.serviceWorker.ready;
+          const sub = await registration.pushManager.getSubscription();
+          if (sub) {
+            const endpoint = sub.endpoint;
+            await sub.unsubscribe();
+            await unsubscribeFromPushNotifications(endpoint);
+            setSubscriptions((prev) => prev.filter((s) => s.endpoint !== endpoint));
+          } else {
+            for (const s of subscriptions) {
+              if (s.endpoint) {
+                await unsubscribeFromPushNotifications(s.endpoint);
+              }
+            }
+            setSubscriptions([]);
+          }
+        }
         setPushEnabled(false);
         toast.info("Push notifications disabled on this device.");
       }
+    } catch (err: any) {
+      toast.error(err?.message || "An error occurred updating push notification state.");
     } finally {
       setLoading(false);
     }
@@ -96,7 +203,7 @@ export function NotificationsSettings({
     setLoading(true);
     try {
       await updateNotificationSettings({
-        defaultReminderOffset: [defaultOffset],
+        defaultReminderOffset: defaultOffset,
         quietHoursStart: quietStart,
         quietHoursEnd: quietEnd,
         notificationPriorityDefault: priority,
@@ -106,6 +213,23 @@ export function NotificationsSettings({
       setLoading(false);
     }
   };
+
+  let statusTitle = "Push Notifications Disabled";
+  let statusDesc = "Enable VAPID push alerts to receive reminders directly on your desktop or phone.";
+
+  if (permState === "not_supported") {
+    statusTitle = "Not Supported";
+    statusDesc = "Web Push is not supported in this browser environment.";
+  } else if (permState === "denied") {
+    statusTitle = "Blocked by Browser";
+    statusDesc = "You have denied push notifications in browser settings. Please allow notifications for this site to enable push alerts.";
+  } else if (pushEnabled) {
+    statusTitle = "Web Push Active";
+    statusDesc = `Enrolled devices: ${subscriptions.length || 1} active endpoint(s)`;
+  } else if (permState === "granted") {
+    statusTitle = "Needs Subscription";
+    statusDesc = "Browser permission granted, but this device is not yet subscribed. Click Enable below.";
+  }
 
   return (
     <div className="flex flex-col gap-8 max-w-4xl">
@@ -133,19 +257,17 @@ export function NotificationsSettings({
           </div>
           <div className="flex flex-col gap-0.5">
             <span className="text-base font-bold text-foreground">
-              {pushEnabled ? "Web Push Active" : "Push Notifications Disabled"}
+              {statusTitle}
             </span>
             <span className="text-xs text-muted-foreground">
-              {pushEnabled
-                ? `Enrolled devices: ${subscriptions.length || 1} active endpoint(s)`
-                : "Enable VAPID push alerts to receive reminders directly on your desktop or phone."}
+              {statusDesc}
             </span>
           </div>
         </div>
 
         <Button
           onClick={handleTogglePush}
-          disabled={loading}
+          disabled={loading || permState === "not_supported" || permState === "denied"}
           variant={pushEnabled ? "outline" : "default"}
           className="rounded-xl font-semibold shrink-0 gap-2 text-xs h-10"
         >

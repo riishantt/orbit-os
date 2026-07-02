@@ -38,6 +38,7 @@ self.addEventListener("push", (event) => {
         body: data.body || "Time block occurrence scheduled.",
         icon: "/favicon.ico",
         badge: "/favicon.ico",
+        silent: data.silent !== undefined ? Boolean(data.silent) : true,
         data: { url: data.url || "/" },
       })
     );
@@ -46,6 +47,7 @@ self.addEventListener("push", (event) => {
       self.registration.showNotification("Orbit Reminder", {
         body: event.data.text(),
         icon: "/favicon.ico",
+        silent: true,
       })
     );
   }

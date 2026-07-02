@@ -8,8 +8,7 @@ export async function getNotificationSubscriptions() {
   const supabase = createSupabaseServerClient();
   const { data, error } = await supabase
     .from("notification_subscriptions")
-    .select("*")
-    .is("deleted_at", null);
+    .select("*");
 
   return error || !data ? [] : data;
 }
@@ -19,12 +18,14 @@ export async function subscribeToPushNotifications(subscription: any, deviceName
 
   const { data, error } = await supabase
     .from("notification_subscriptions")
-    .insert({
-      endpoint: subscription.endpoint,
-      p256dh: subscription.keys.p256dh,
-      auth: subscription.keys.auth,
-      device_name: deviceName || "Web Browser / PWA",
-    } as any)
+    .upsert(
+      {
+        endpoint: subscription.endpoint,
+        p256dh: subscription.keys ? subscription.keys.p256dh : subscription.p256dh,
+        auth: subscription.keys ? subscription.keys.auth : subscription.auth,
+      } as any,
+      { onConflict: "endpoint" }
+    )
     .select()
     .single();
 
@@ -63,20 +64,40 @@ export async function unsubscribeFromPushNotifications(endpoint: string) {
 }
 
 export async function updateNotificationSettings(settings: {
-  defaultReminderOffset?: number[];
+  defaultReminderOffset?: number | number[];
   quietHoursStart?: string;
   quietHoursEnd?: string;
   notificationPriorityDefault?: string;
 }) {
   const supabase = createSupabaseServerClient();
 
-  // Store inside settings table
-  for (const [key, val] of Object.entries(settings)) {
-    if (val !== undefined) {
-      await supabase
-        .from("settings")
-        .upsert({ key, value: JSON.stringify(val) } as any);
-    }
+  const offset = Array.isArray(settings.defaultReminderOffset)
+    ? settings.defaultReminderOffset[0]
+    : settings.defaultReminderOffset;
+
+  const updatePayload: Record<string, any> = {
+    id: true,
+  };
+
+  if (offset !== undefined && !isNaN(Number(offset))) {
+    updatePayload.default_reminder_offset = Number(offset);
+  }
+  if (settings.quietHoursStart && settings.quietHoursEnd) {
+    updatePayload.quiet_hours = {
+      start: settings.quietHoursStart,
+      end: settings.quietHoursEnd,
+    };
+  }
+  if (settings.notificationPriorityDefault !== undefined) {
+    updatePayload.notification_priority_default = settings.notificationPriorityDefault;
+  }
+
+  const { error } = await supabase
+    .from("settings")
+    .upsert(updatePayload as any);
+
+  if (error) {
+    return { success: false, error: error.message };
   }
 
   await recordEvent(supabase, {

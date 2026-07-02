@@ -42,7 +42,8 @@ export function AddTaskModal({ categories }: AddTaskModalProps) {
   const [categoryId, setCategoryId] = useState<string>(categories[0]?.id || "");
   const [subcategoryId, setSubcategoryId] = useState<string>("");
   const [subSubcategoryId, setSubSubcategoryId] = useState<string>("");
-  const [priority, setPriority] = useState<PriorityEnum>("medium");
+  const [priority, setPriority] = useState<PriorityEnum>("low");
+  const [reminderVal, setReminderVal] = useState<string>("default");
   const [context, setContext] = useState("");
 
   const selectedCategory = categories.find((c) => c.id === categoryId);
@@ -59,6 +60,10 @@ export function AddTaskModal({ categories }: AddTaskModalProps) {
 
     setLoading(true);
     try {
+      let reminderOffsets: number[] | null | undefined = undefined;
+      if (reminderVal === "none") reminderOffsets = null;
+      else if (reminderVal !== "default") reminderOffsets = [parseInt(reminderVal, 10)];
+
       await createTask({
         name: name.trim(),
         categoryId,
@@ -68,11 +73,14 @@ export function AddTaskModal({ categories }: AddTaskModalProps) {
         context: context.trim() || null,
         scheduledDate: scheduledDate || null,
         timeBlock: scheduledDate ? timeBlock : null,
+        reminderOffsets,
       });
 
       toast.success("Task created successfully");
       setName("");
       setContext("");
+      setReminderVal("default");
+      setPriority("low");
       setOpen(false);
     } catch (err: any) {
       toast.error(err?.message || "Failed to create task");
@@ -223,6 +231,29 @@ export function AddTaskModal({ categories }: AddTaskModalProps) {
                   <SelectItem value="low">Low</SelectItem>
                   <SelectItem value="medium">Medium</SelectItem>
                   <SelectItem value="high">High</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
+
+            {/* Reminder */}
+            <Field>
+              <FieldLabel>Reminder</FieldLabel>
+              <Select
+                value={reminderVal}
+                onValueChange={(val) => val && setReminderVal(val)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="default">Default (None, or 10 min if High Priority)</SelectItem>
+                  <SelectItem value="none">No Reminder</SelectItem>
+                  <SelectItem value="0">At scheduled time</SelectItem>
+                  <SelectItem value="5">5 min before</SelectItem>
+                  <SelectItem value="10">10 min before</SelectItem>
+                  <SelectItem value="15">15 min before</SelectItem>
+                  <SelectItem value="30">30 min before</SelectItem>
+                  <SelectItem value="60">1 hour before</SelectItem>
                 </SelectContent>
               </Select>
             </Field>

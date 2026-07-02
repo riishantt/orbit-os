@@ -74,21 +74,42 @@ export async function updateSuggestionStatus(id: string, status: "accepted" | "d
   return { success: true };
 }
 
+function getCurrentTimeBlock(timeBlockHours: Record<string, number[]>): "morning" | "afternoon" | "evening" | "night" {
+  const currentHour = new Date().getHours();
+  for (const [block, [start, end]] of Object.entries(timeBlockHours)) {
+    if (start < end) {
+      if (currentHour >= start && currentHour < end) return block as any;
+    } else {
+      if (currentHour >= start || currentHour < end) return block as any;
+    }
+  }
+  return "morning";
+}
+
 // Execute Quick Capture (Safe Tier - natural language parser)
 export async function processQuickCapture(rawText: string) {
   const supabase = createSupabaseServerClient();
 
-  // Basic NLP heuristic parsing for demo/fallback when OpenRouter isn't set
-  // e.g. "Tomorrow morning study chemistry high priority"
-  const lower = rawText.toLowerCase();
-  let priority: "low" | "medium" | "high" = "medium";
-  if (lower.includes("high priority") || lower.includes("urgent") || lower.includes("important")) priority = "high";
-  if (lower.includes("low priority")) priority = "low";
+  const { data: settingsRow } = await supabase.from("settings").select("*").maybeSingle();
+  const timeBlockHours: Record<string, number[]> = (settingsRow?.time_block_hours as any) || {
+    morning: [5, 12],
+    afternoon: [12, 17],
+    evening: [17, 21],
+    night: [21, 5],
+  };
 
-  let timeBlock: "morning" | "afternoon" | "evening" | "night" = "morning";
-  if (lower.includes("afternoon")) timeBlock = "afternoon";
-  if (lower.includes("evening")) timeBlock = "evening";
-  if (lower.includes("night")) timeBlock = "night";
+  // Basic NLP heuristic parsing for demo/fallback when OpenRouter isn't set
+  const lower = rawText.toLowerCase();
+  let priority: "low" | "medium" | "high" = "low"; // Requirement 7: default priority is 'low'
+  if (lower.includes("high priority") || lower.includes("urgent") || lower.includes("important")) priority = "high";
+  else if (lower.includes("medium priority") || lower.includes("normal priority")) priority = "medium";
+
+  // Requirement 8: schedule bucket fallback to current time-of-day block if not explicitly specified
+  let timeBlock: "morning" | "afternoon" | "evening" | "night" = getCurrentTimeBlock(timeBlockHours);
+  if (lower.includes("morning")) timeBlock = "morning";
+  else if (lower.includes("afternoon")) timeBlock = "afternoon";
+  else if (lower.includes("evening")) timeBlock = "evening";
+  else if (lower.includes("night")) timeBlock = "night";
 
   // Default to first category if available
   const { data: cats } = await supabase.from("categories").select("id").is("deleted_at", null).limit(1);
@@ -121,10 +142,26 @@ export async function processQuickCapture(rawText: string) {
   }
   const dateStr = targetDate.toISOString().split("T")[0];
 
+  // Requirement 6: Reminder default & exception rule
+  let reminderOffsets: number[] | null = null;
+  const remindMatch = lower.match(/remind(?:er)?.*?\b(\d+)\s*(min|minute|hr|hour)/);
+  if (remindMatch) {
+    const val = parseInt(remindMatch[1], 10);
+    const unit = remindMatch[2];
+    reminderOffsets = [unit.startsWith("h") ? val * 60 : val];
+  } else if (lower.includes("remind")) {
+    const defaultOffset = typeof settingsRow?.default_reminder_offset === "number" ? settingsRow.default_reminder_offset : 10;
+    reminderOffsets = [defaultOffset];
+  } else if (priority === "high") {
+    const defaultOffset = typeof settingsRow?.default_reminder_offset === "number" ? settingsRow.default_reminder_offset : 10;
+    reminderOffsets = [defaultOffset];
+  }
+
   await supabase.from("task_occurrences").insert({
     task_id: newTask.id,
     date: dateStr,
     time_block: timeBlock,
+    reminder_offsets: reminderOffsets,
   } as any);
 
   await recordEvent(supabase, {
