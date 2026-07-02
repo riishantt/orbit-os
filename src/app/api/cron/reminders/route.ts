@@ -1,6 +1,17 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { recordEvent } from "@/lib/db/events";
+import webpush from "web-push";
+
+function formatOffsetLabel(offsetMinutes: number): string {
+  if (offsetMinutes === 0) return "now";
+  if (offsetMinutes === 60) return "1 hour";
+  if (offsetMinutes % 60 === 0) {
+    const hrs = offsetMinutes / 60;
+    return `${hrs} hours`;
+  }
+  return `${offsetMinutes} minutes`;
+}
 
 export async function GET(request: Request) {
   const authHeader = request.headers.get("authorization");
@@ -8,46 +19,244 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const supabase = createSupabaseServerClient();
-  const today = new Date().toISOString().split("T")[0];
+  const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+  const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY;
 
-  // 1. Check for occurrences scheduled today that are uncompleted
-  const { data: occurrences } = await supabase
+  if (vapidPublicKey && vapidPrivateKey) {
+    try {
+      webpush.setVapidDetails(
+        "mailto:rishant@orbit.app",
+        vapidPublicKey,
+        vapidPrivateKey
+      );
+    } catch (e) {
+      console.error("Failed to set VAPID details:", e);
+    }
+  }
+
+  const supabase = createSupabaseServerClient();
+  const now = new Date();
+  const today = now.toISOString().split("T")[0];
+
+  // Fetch active push subscriptions
+  const { data: subs } = await supabase
+    .from("notification_subscriptions")
+    .select("*");
+
+  if (!subs || subs.length === 0 || !vapidPublicKey || !vapidPrivateKey) {
+    return NextResponse.json({
+      success: true,
+      dispatchedCount: 0,
+      message: "No push subscriptions or VAPID keys configured.",
+    });
+  }
+
+  // Fetch settings for time_block_hours
+  const { data: settingsRow } = await supabase
+    .from("settings")
+    .select("time_block_hours")
+    .single();
+
+  const timeBlockHours: Record<string, number[]> = (settingsRow?.time_block_hours as any) || {
+    morning: [5, 12],
+    afternoon: [12, 17],
+    evening: [17, 21],
+    night: [21, 5],
+  };
+
+  let sentCount = 0;
+
+  // 1. Process Task Occurrences
+  const { data: taskOccs } = await supabase
     .from("task_occurrences")
-    .select("*, tasks(name, estimated_minutes)")
+    .select("*, tasks(*)")
     .eq("date", today)
     .is("completed_at", null)
     .is("deleted_at", null);
 
-  // 2. Fetch active push subscriptions
-  const { data: subs } = await supabase
-    .from("notification_subscriptions")
-    .select("*")
+  if (taskOccs) {
+    for (const occ of taskOccs) {
+      const offsets = occ.reminder_offsets;
+      if (!offsets || !Array.isArray(offsets) || offsets.length === 0) continue;
+
+      const sortedOffsets = [...offsets].sort((a, b) => b - a);
+      const sentList = Array.isArray(occ.reminder_sent_at) ? occ.reminder_sent_at : [];
+
+      for (let i = 0; i < sortedOffsets.length; i++) {
+        if (i < sentList.length) continue; // Already sent for this index
+
+        const offsetMin = sortedOffsets[i];
+        const blockStartHour = timeBlockHours[occ.time_block]?.[0] ?? 9;
+        const startTimestamp = new Date(`${today}T${String(blockStartHour).padStart(2, "0")}:00:00`);
+        const reminderTimestamp = new Date(startTimestamp.getTime() - offsetMin * 60 * 1000);
+
+        if (now.getTime() >= reminderTimestamp.getTime()) {
+          const task = occ.tasks as any;
+          const taskName = task?.name || "Scheduled task";
+          const offsetLabel = formatOffsetLabel(offsetMin);
+          let body = offsetMin === 0 ? `${taskName} starts now.` : `${taskName} starts in ${offsetLabel}.`;
+
+          const estDuration = task?.estimated_duration || task?.estimated_minutes;
+          if (estDuration) {
+            body += ` It should take about ${estDuration} ${typeof estDuration === "number" ? "minutes" : ""}`.trim() + ".";
+          }
+
+          const isHighPriority = task?.priority === "high";
+          const silent = !isHighPriority; // High priority -> sound (silent: false), Medium/Low -> silent: true
+
+          const payload = JSON.stringify({
+            title: "Orbit Task Reminder",
+            body,
+            silent,
+            url: "/",
+          });
+
+          for (const sub of subs) {
+            try {
+              await webpush.sendNotification(
+                {
+                  endpoint: sub.endpoint,
+                  keys: {
+                    p256dh: sub.p256dh,
+                    auth: sub.auth,
+                  },
+                },
+                payload
+              );
+              sentCount++;
+            } catch (err: any) {
+              if (err.statusCode === 404 || err.statusCode === 410) {
+                await supabase
+                  .from("notification_subscriptions")
+                  .delete()
+                  .eq("endpoint", sub.endpoint);
+              }
+            }
+          }
+
+          // Mark this occurrence's reminder sent
+          await supabase
+            .from("task_occurrences")
+            .update({
+              reminder_sent_at: [...sentList, now.toISOString()],
+            })
+            .eq("id", occ.id);
+
+          break; // Only trigger one offset per run per occurrence
+        }
+      }
+    }
+  }
+
+  // 2. Process Habit Occurrences
+  const { data: habitOccs } = await supabase
+    .from("habit_occurrences")
+    .select("*, habits(*)")
+    .eq("date", today)
+    .is("completed_at", null)
+    .is("skipped_at", null)
     .is("deleted_at", null);
 
-  let sentCount = 0;
+  if (habitOccs) {
+    for (const hOcc of habitOccs) {
+      const offsets = hOcc.reminder_offsets;
+      if (!offsets || !Array.isArray(offsets) || offsets.length === 0) continue;
 
-  if (occurrences && occurrences.length > 0 && subs && subs.length > 0) {
-    // Deterministic template filling (§15) — no LLM call at send time
-    for (const occ of occurrences.slice(0, 3)) {
-      const taskName = (occ.tasks as any)?.name || "Scheduled task";
-      const est = (occ.tasks as any)?.estimated_minutes;
-      const templatePayload = est
-        ? `${taskName} starts in 10 min. It should take about ${est} mins.`
-        : `${taskName} starts in 10 min.`;
+      const sortedOffsets = [...offsets].sort((a, b) => b - a);
+      const sentList = Array.isArray(hOcc.reminder_sent_at) ? hOcc.reminder_sent_at : [];
 
-      // In real production, use web-push library with VAPID keys to send `templatePayload` to endpoints in `subs`
-      sentCount += subs.length;
+      for (let i = 0; i < sortedOffsets.length; i++) {
+        if (i < sentList.length) continue;
+
+        const offsetMin = sortedOffsets[i];
+        const habit = hOcc.habits as any;
+        const block = habit?.time_block || "morning";
+        const blockStartHour = timeBlockHours[block]?.[0] ?? 6;
+        const startTimestamp = new Date(`${today}T${String(blockStartHour).padStart(2, "0")}:00:00`);
+        const reminderTimestamp = new Date(startTimestamp.getTime() - offsetMin * 60 * 1000);
+
+        if (now.getTime() >= reminderTimestamp.getTime()) {
+          const habitName = habit?.name || "Habit";
+
+          // Calculate streak backwards from yesterday
+          let streak = 0;
+          const { data: pastOccs } = await supabase
+            .from("habit_occurrences")
+            .select("date, completed_at")
+            .eq("habit_id", hOcc.habit_id)
+            .lt("date", today)
+            .not("completed_at", "is", null)
+            .is("deleted_at", null)
+            .order("date", { ascending: false });
+
+          if (pastOccs && pastOccs.length > 0) {
+            let checkDate = new Date(now.getTime() - 86400000); // yesterday
+            for (const p of pastOccs) {
+              const expectedDateStr = checkDate.toISOString().split("T")[0];
+              if (p.date === expectedDateStr) {
+                streak++;
+                checkDate = new Date(checkDate.getTime() - 86400000);
+              } else {
+                break;
+              }
+            }
+          }
+
+          let body = `Time for ${habitName}.`;
+          if (streak > 0) {
+            body = `Time for ${habitName}. Completing it keeps your ${streak}-day streak alive.`;
+          }
+
+          const payload = JSON.stringify({
+            title: "Orbit Habit Reminder",
+            body,
+            silent: true, // Habits always silent (§15 & Req 5)
+            url: "/habits",
+          });
+
+          for (const sub of subs) {
+            try {
+              await webpush.sendNotification(
+                {
+                  endpoint: sub.endpoint,
+                  keys: {
+                    p256dh: sub.p256dh,
+                    auth: sub.auth,
+                  },
+                },
+                payload
+              );
+              sentCount++;
+            } catch (err: any) {
+              if (err.statusCode === 404 || err.statusCode === 410) {
+                await supabase
+                  .from("notification_subscriptions")
+                  .delete()
+                  .eq("endpoint", sub.endpoint);
+              }
+            }
+          }
+
+          await supabase
+            .from("habit_occurrences")
+            .update({
+              reminder_sent_at: [...sentList, now.toISOString()],
+            })
+            .eq("id", hOcc.id);
+
+          break;
+        }
+      }
     }
+  }
 
-    if (sentCount > 0) {
-      await recordEvent(supabase, {
-        actor: "ai",
-        action: "cron.reminders_dispatched",
-        summary: `Dispatched ${sentCount} Web Push notifications via VAPID deterministic templates (§15)`,
-        entityType: "notification_subscriptions",
-      });
-    }
+  if (sentCount > 0) {
+    await recordEvent(supabase, {
+      actor: "ai",
+      action: "cron.reminders_dispatched",
+      summary: `Dispatched ${sentCount} Web Push reminders via VAPID deterministic templates (§15)`,
+      entityType: "notification_subscriptions",
+    });
   }
 
   return NextResponse.json({

@@ -103,19 +103,54 @@ export async function getAllTasksForKanban(showArchived = false) {
   return data || [];
 }
 
+function getCurrentTimeBlock(timeBlockHours: Record<string, number[]>): TimeBlockEnum {
+  const currentHour = new Date().getHours();
+  for (const [block, [start, end]] of Object.entries(timeBlockHours)) {
+    if (start < end) {
+      if (currentHour >= start && currentHour < end) return block as TimeBlockEnum;
+    } else {
+      if (currentHour >= start || currentHour < end) return block as TimeBlockEnum;
+    }
+  }
+  return "morning";
+}
+
 export async function createTask(input: {
   name: string;
   categoryId: string;
   subcategoryId?: string | null;
   subSubcategoryId?: string | null;
-  priority: PriorityEnum;
+  priority?: PriorityEnum;
   context?: string | null;
   scheduledDate?: string | null;
   timeBlock?: TimeBlockEnum | null;
   reminderOffsets?: number[] | null;
 }) {
   const supabase = createSupabaseServerClient();
-  const archived = !input.scheduledDate;
+  const priority: PriorityEnum = input.priority || "low";
+
+  const { data: settingsRow } = await supabase
+    .from("settings")
+    .select("*")
+    .single();
+
+  const timeBlockHours: Record<string, number[]> = (settingsRow?.time_block_hours as any) || {
+    morning: [5, 12],
+    afternoon: [12, 17],
+    evening: [17, 21],
+    night: [21, 5],
+  };
+
+  const scheduledDate = input.scheduledDate || new Date().toISOString().split("T")[0];
+  const timeBlock: TimeBlockEnum = input.timeBlock || getCurrentTimeBlock(timeBlockHours);
+
+  let reminderOffsets: number[] | null = null;
+  if (input.reminderOffsets !== undefined) {
+    reminderOffsets = input.reminderOffsets;
+  } else if (priority === "high") {
+    const defaultOffset = typeof settingsRow?.default_reminder_offset === "number" ? settingsRow.default_reminder_offset : 10;
+    reminderOffsets = [defaultOffset];
+  }
 
   const { data: task, error } = await supabase
     .from("tasks")
@@ -124,10 +159,10 @@ export async function createTask(input: {
       category_id: input.categoryId,
       subcategory_id: input.subcategoryId || null,
       sub_subcategory_id: input.subSubcategoryId || null,
-      priority: input.priority,
+      priority,
       context: input.context || null,
-      archived,
-      archived_at: archived ? new Date().toISOString() : null,
+      archived: false,
+      archived_at: null,
       created_by: "user",
     })
     .select()
@@ -138,19 +173,17 @@ export async function createTask(input: {
   await recordEvent(supabase, {
     actor: "user",
     action: "task.created",
-    summary: `Created task "${task.name}"`,
+    summary: `Created task "${task.name}" (${priority})`,
     entityType: "task",
     entityId: task.id,
   });
 
-  if (input.scheduledDate && input.timeBlock) {
-    await supabase.from("task_occurrences").insert({
-      task_id: task.id,
-      date: input.scheduledDate,
-      time_block: input.timeBlock,
-      reminder_offsets: input.reminderOffsets || null,
-    });
-  }
+  await supabase.from("task_occurrences").insert({
+    task_id: task.id,
+    date: scheduledDate,
+    time_block: timeBlock,
+    reminder_offsets: reminderOffsets,
+  });
 
   revalidatePath("/");
   revalidatePath("/tasks");
