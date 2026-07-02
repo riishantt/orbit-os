@@ -110,7 +110,7 @@ export function GlobalCommandPalette() {
           setCaptureOpen(false);
           setCaptureText("");
         } else {
-          toast.error(res.error || "Failed to capture task");
+          toast.error("Failed to capture task or save to Notes");
         }
       }
     } catch {
@@ -170,7 +170,7 @@ export function GlobalCommandPalette() {
         <Search className="size-3.5 text-primary" />
         <span>Search Orbit...</span>
         <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground ml-4">
-          <span className="text-xs">⌘</span>K
+          <span className="text-xs">⌘</span><span className="text-xs">K</span>
         </kbd>
       </Button>
 
@@ -205,24 +205,25 @@ export function GlobalCommandPalette() {
                 <span>Capturing...</span>
               </div>
             )}
-            <button
+            <Button
               type="button"
               onClick={toggleVoice}
               aria-label={isRecording ? "Stop voice recording" : "Start voice capture"}
               title="Voice Quick Capture"
+              size="icon"
               className={cn(
-                "flex items-center justify-center size-12 rounded-full shadow-xl transition-all duration-200 focus:outline-none focus:ring-4",
+                "size-12 rounded-full shadow-xl transition-all duration-200 focus-visible:ring-4",
                 isRecording
-                  ? "bg-destructive text-destructive-foreground ring-destructive/40 animate-pulse scale-105"
-                  : "bg-secondary text-secondary-foreground border border-border/60 hover:bg-secondary/80 hover:scale-105 active:scale-95 focus:ring-secondary/30"
+                  ? "bg-destructive text-destructive-foreground ring-destructive/40 animate-pulse scale-105 hover:bg-destructive"
+                  : "bg-secondary text-secondary-foreground border border-border/60 hover:bg-secondary/80 hover:scale-105 active:scale-95 focus-visible:ring-secondary/30"
               )}
             >
               <Mic className={cn("size-5", isRecording && "animate-bounce")} />
-            </button>
+            </Button>
           </div>
 
           {/* "+" Quick Capture FAB */}
-          <button
+          <Button
             type="button"
             onClick={() => {
               setCaptureText("");
@@ -230,10 +231,11 @@ export function GlobalCommandPalette() {
             }}
             aria-label="Quick Capture Task"
             title="Quick Capture Task"
-            className="fixed bottom-6 right-6 z-50 flex items-center justify-center size-14 rounded-full bg-primary text-primary-foreground shadow-xl transition-transform hover:scale-105 active:scale-95 focus:outline-none focus:ring-4 focus:ring-primary/30"
+            size="icon"
+            className="fixed bottom-6 right-6 z-50 size-14 rounded-full shadow-xl transition-transform hover:scale-105 active:scale-95 focus-visible:ring-4 focus-visible:ring-primary/30"
           >
             <Plus className="size-6 stroke-[2.5]" />
-          </button>
+          </Button>
         </>
       )}
 
@@ -255,19 +257,21 @@ export function GlobalCommandPalette() {
             {/* Filter Chips */}
             <div className="flex items-center gap-1.5 pt-2.5 pb-1 overflow-x-auto no-scrollbar">
               {SEARCH_FILTER_CHIPS.map((chip) => (
-                <button
+                <Button
                   key={chip.id}
                   type="button"
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setSearchFilter(chip.id)}
                   className={cn(
-                    "px-2.5 py-1 rounded-full text-xs font-medium transition-colors whitespace-nowrap",
+                    "h-auto px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap",
                     searchFilter === chip.id
-                      ? "bg-primary text-primary-foreground font-semibold"
+                      ? "bg-primary text-primary-foreground font-semibold hover:bg-primary/90"
                       : "bg-muted/60 text-muted-foreground hover:bg-muted"
                   )}
                 >
                   {chip.label}
-                </button>
+                </Button>
               ))}
             </div>
           </DialogHeader>
@@ -282,14 +286,15 @@ export function GlobalCommandPalette() {
                   Matching Results
                 </span>
                 {searchResults.map((item) => (
-                  <button
+                  <Button
                     key={item.id}
                     type="button"
+                    variant="ghost"
                     onClick={() => {
                       setSearchOpen(false);
                       router.push(item.url);
                     }}
-                    className="flex items-center justify-between w-full p-2.5 rounded-xl hover:bg-muted/60 text-left transition-colors group"
+                    className="flex items-center justify-between w-full h-auto p-2.5 rounded-xl hover:bg-muted/60 text-left font-normal group"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
@@ -303,7 +308,7 @@ export function GlobalCommandPalette() {
                       </div>
                     </div>
                     <ArrowRight className="size-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </button>
+                  </Button>
                 ))}
               </div>
             ) : searchQuery.trim() ? (
