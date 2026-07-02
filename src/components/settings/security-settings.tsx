@@ -39,7 +39,7 @@ export function SecuritySettings() {
       const res = await fetch("/api/auth/set-pin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ currentPin, pin: newPin }),
+        body: JSON.stringify({ currentPin, newPin }),
       });
 
       if (!res.ok) {

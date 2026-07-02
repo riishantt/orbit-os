@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
   try {
@@ -9,10 +10,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "No audio file provided" }, { status: 400 });
     }
 
-    const groqKey = process.env.GROQ_API_KEY;
+    // Prefer the key the user configured in Settings > Integrations; fall back
+    // to the server env var for deployments that set it globally instead.
+    const supabase = createSupabaseServerClient();
+    const { data: settings } = await supabase.from("settings").select("groq_api_key").maybeSingle();
+    const groqKey = settings?.groq_api_key || process.env.GROQ_API_KEY;
     if (!groqKey) {
       return NextResponse.json(
-        { error: "GROQ_API_KEY is not configured in server environment" },
+        { error: "No Groq API key configured. Add one in Settings > Integrations, or set GROQ_API_KEY." },
         { status: 500 }
       );
     }

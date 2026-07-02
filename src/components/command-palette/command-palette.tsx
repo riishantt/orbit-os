@@ -25,9 +25,13 @@ import {
   undoQuickCapture,
   processAIChatMessage,
   executePlanSteps,
+  parseTaskDraftFromText,
+  tryResolveVoiceTaskCommand,
 } from "@/app/(app)/ai/actions";
 import { saveUncategorizedToNotes } from "@/app/(app)/notes/actions";
 import { useVoiceInput } from "@/hooks/use-voice-input";
+import { AddTaskModal, type AddTaskDraft } from "@/components/tasks/add-task-modal";
+import type { CategoryTreeItem } from "@/app/(app)/tasks/actions";
 
 const SEARCH_FILTER_CHIPS = [
   { id: "all", label: "All" },
@@ -61,7 +65,16 @@ function isLowConfidenceTask(text: string): boolean {
   return false;
 }
 
-export function GlobalCommandPalette() {
+function isCategoryCommand(lower: string): boolean {
+  // Broad enough to catch natural voice phrasing ("add a category for...",
+  // "make a new project called...") rather than only the literal word "create".
+  return (
+    /\b(create|add|make|start|new)\b/.test(lower) &&
+    (lower.includes("category") || lower.includes("project") || lower.includes("subcategory") || lower.includes("list"))
+  );
+}
+
+export function GlobalCommandPalette({ categories }: { categories: CategoryTreeItem[] }) {
   const router = useRouter();
   const pathname = usePathname();
   const isAiPage = pathname === "/ai" || pathname?.startsWith("/ai/");
@@ -78,16 +91,20 @@ export function GlobalCommandPalette() {
   const [captureText, setCaptureText] = useState("");
   const [capturing, setCapturing] = useState(false);
 
+  // Voice-capture review modal (pre-filled Add Task modal, Approve = Save / Decline = Cancel).
+  // voiceDraftKey forces a remount on each new draft so the modal's internal
+  // form state re-seeds from initialValues instead of needing a sync effect.
+  const [voiceDraftOpen, setVoiceDraftOpen] = useState(false);
+  const [voiceDraft, setVoiceDraft] = useState<AddTaskDraft | undefined>(undefined);
+  const [voiceDraftKey, setVoiceDraftKey] = useState(0);
+
   const submitCapture = async (text: string) => {
     if (!text.trim() || capturing) return;
     setCapturing(true);
     try {
       const lower = text.toLowerCase();
-      const isSystemCommand =
-        lower.includes("create") &&
-        (lower.includes("category") || lower.includes("project") || lower.includes("subcategory"));
 
-      if (isSystemCommand) {
+      if (isCategoryCommand(lower)) {
         const plan = await processAIChatMessage(text, []);
         if (plan.executionPlan && plan.executionPlan.every((step) => step.tier === "structural")) {
           await executePlanSteps(plan.executionPlan);
@@ -140,10 +157,59 @@ export function GlobalCommandPalette() {
     }
   };
 
+  // Voice transcripts get a review step before anything is written: category
+  // (and similar structural) commands are low-risk and reversible so they
+  // still execute immediately, but anything that looks like a task opens the
+  // Add Task modal pre-filled for the user to approve (Save), edit, or
+  // decline (Cancel) — since voice transcription can mishear things and the
+  // user is often away from the keyboard when using it.
+  const handleVoiceTranscript = async (text: string) => {
+    if (!text.trim() || capturing) return;
+    setCapturing(true);
+    try {
+      const lower = text.toLowerCase();
+
+      const taskCommand = await tryResolveVoiceTaskCommand(text);
+      if (taskCommand) {
+        if (taskCommand.status === "done") {
+          toast.success(`Voice command applied to "${taskCommand.taskName}"`);
+        } else if (taskCommand.status === "ambiguous") {
+          toast.error(`Multiple tasks matched — say more of the task name (matched: ${taskCommand.matches.slice(0, 3).join(", ")})`);
+        } else {
+          toast.error("Couldn't find a matching task for that voice command");
+        }
+        return;
+      }
+
+      if (isCategoryCommand(lower)) {
+        const plan = await processAIChatMessage(text, []);
+        if (plan.executionPlan && plan.executionPlan.every((step) => step.tier === "structural")) {
+          await executePlanSteps(plan.executionPlan);
+          toast.success(`Created from voice: "${text}"`);
+          router.refresh();
+          return;
+        }
+      }
+
+      if (isLowConfidenceTask(text)) {
+        const res = await saveUncategorizedToNotes(text);
+        toast(res.success ? "Couldn't turn that into a task — saved to Notes for review" : "Failed to save to Notes");
+        return;
+      }
+
+      const draft = await parseTaskDraftFromText(text);
+      setVoiceDraft(draft);
+      setVoiceDraftKey((k) => k + 1);
+      setVoiceDraftOpen(true);
+    } catch {
+      toast.error("Error processing voice capture");
+    } finally {
+      setCapturing(false);
+    }
+  };
+
   // Standalone Voice Hook
-  const { isRecording, toggleVoice, cancelRecording } = useVoiceInput((transcribed) => {
-    submitCapture(transcribed);
-  });
+  const { isRecording, toggleVoice, cancelRecording } = useVoiceInput(handleVoiceTranscript);
 
   // Listen for Cmd/Ctrl+K keyboard shortcut -> Search-only mode
   useEffect(() => {
@@ -212,7 +278,7 @@ export function GlobalCommandPalette() {
       {!isAiPage && (
         <>
           {/* Standalone Voice Button */}
-          <div className="fixed bottom-[5.5rem] right-6 z-50 flex items-center gap-2.5">
+          <div className="fixed bottom-22 right-6 z-50 flex items-center gap-2.5">
             {isRecording && (
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-destructive text-destructive-foreground text-xs font-semibold shadow-lg animate-in fade-in slide-in-from-right-2">
                 <span className="size-2 rounded-full bg-white animate-ping" />
@@ -412,6 +478,16 @@ export function GlobalCommandPalette() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* 3. Voice-Capture Review Modal — reuses the Add Task modal, pre-filled */}
+      <AddTaskModal
+        key={voiceDraftKey}
+        categories={categories}
+        open={voiceDraftOpen}
+        onOpenChange={setVoiceDraftOpen}
+        initialValues={voiceDraft}
+        hideTrigger
+      />
     </>
   );
 }

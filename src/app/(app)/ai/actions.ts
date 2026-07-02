@@ -5,6 +5,88 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { recordEvent } from "@/lib/db/events";
 import { softDeleteEntity } from "@/lib/db/trash";
 
+// Voice commands for acting on an existing task by spoken name ("mark buy
+// groceries as done", "delete the dentist task"). Both actions are
+// reversible (completion can be unchecked, deletion goes to Trash), so they
+// execute immediately rather than needing a review-modal round-trip like new
+// task creation does.
+export type VoiceTaskCommandResult =
+  | { status: "done"; taskName: string }
+  | { status: "not_found" }
+  | { status: "ambiguous"; matches: string[] };
+
+function parseVoiceTaskCommand(rawText: string): { action: "complete" | "delete"; query: string } | null {
+  const trimmed = rawText.trim();
+
+  const completeMatch = trimmed.match(
+    /^(?:please\s+)?(?:mark\s+)?(?:complete|finish|done with|mark)\s+(?:the\s+)?(.+?)(?:\s+as\s+(?:done|complete|finished))?$/i
+  );
+  if (completeMatch && /\b(complete|finish|done)\b/i.test(trimmed)) {
+    return { action: "complete", query: completeMatch[1].replace(/\btask\b/gi, "").trim() };
+  }
+
+  const deleteMatch = trimmed.match(/^(?:please\s+)?(?:delete|remove|cancel)\s+(?:the\s+)?(.+)$/i);
+  if (deleteMatch && /\btask\b/i.test(trimmed)) {
+    return { action: "delete", query: deleteMatch[1].replace(/\btask\b/gi, "").trim() };
+  }
+
+  return null;
+}
+
+export async function tryResolveVoiceTaskCommand(rawText: string): Promise<VoiceTaskCommandResult | null> {
+  const parsed = parseVoiceTaskCommand(rawText);
+  if (!parsed || !parsed.query) return null;
+
+  const supabase = createSupabaseServerClient();
+  const { data: tasks } = await supabase
+    .from("tasks")
+    .select("id, name")
+    .is("deleted_at", null)
+    .eq("archived", false)
+    .ilike("name", `%${parsed.query}%`);
+
+  if (!tasks || tasks.length === 0) return { status: "not_found" };
+  if (tasks.length > 1) return { status: "ambiguous", matches: tasks.map((t) => t.name) };
+
+  const task = tasks[0];
+
+  if (parsed.action === "delete") {
+    await softDeleteEntity(supabase, { table: "tasks", id: task.id, nameSnapshot: task.name, deletedBy: "user" });
+    await recordEvent(supabase, {
+      actor: "user",
+      action: "task.deleted",
+      summary: `Deleted task "${task.name}" via voice`,
+      entityType: "task",
+      entityId: task.id,
+    });
+  } else {
+    const { data: occ } = await supabase
+      .from("task_occurrences")
+      .select("id")
+      .eq("task_id", task.id)
+      .is("deleted_at", null)
+      .is("completed_at", null)
+      .order("date", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+
+    if (occ) {
+      await supabase.from("task_occurrences").update({ completed_at: new Date().toISOString() }).eq("id", occ.id);
+    }
+    await recordEvent(supabase, {
+      actor: "user",
+      action: "task.completed",
+      summary: `Completed task "${task.name}" via voice`,
+      entityType: "task",
+      entityId: task.id,
+    });
+  }
+
+  revalidatePath("/tasks");
+  revalidatePath("/");
+  return { status: "done", taskName: task.name };
+}
+
 // Fetch AI suggestions (Coaching & Insights)
 export async function getAISuggestions() {
   const supabase = createSupabaseServerClient();
@@ -159,6 +241,94 @@ export async function undoQuickCapture(taskId: string) {
   revalidatePath("/tasks");
 }
 
+// Parse a raw voice/text capture into a task draft WITHOUT inserting it —
+// used to pre-fill the Add Task modal for the user to review/edit/approve.
+export async function parseTaskDraftFromText(rawText: string) {
+  const supabase = createSupabaseServerClient();
+  const { data: settingsRow } = await supabase.from("settings").select("*").maybeSingle();
+  const timeBlockHoursSetting: Record<string, number[]> = (settingsRow?.time_block_hours as any) || {
+    morning: [5, 12],
+    afternoon: [12, 17],
+    evening: [17, 21],
+    night: [21, 5],
+  };
+
+  const trimmed = rawText.trim();
+  const lower = trimmed.toLowerCase();
+
+  let priority: "low" | "medium" | "high" = "low";
+  if (lower.includes("high priority") || lower.includes("urgent") || lower.includes("important")) priority = "high";
+  else if (lower.includes("medium priority") || lower.includes("normal priority")) priority = "medium";
+
+  let timeBlock: "morning" | "afternoon" | "evening" | "night" = getCurrentTimeBlock(timeBlockHoursSetting);
+  if (lower.includes("morning")) timeBlock = "morning";
+  else if (lower.includes("afternoon")) timeBlock = "afternoon";
+  else if (lower.includes("evening")) timeBlock = "evening";
+  else if (lower.includes("night")) timeBlock = "night";
+
+  const targetDate = new Date();
+  if (lower.includes("tomorrow")) targetDate.setDate(targetDate.getDate() + 1);
+  const scheduledDate = targetDate.toISOString().split("T")[0];
+
+  // Try to spot an explicit clock time, e.g. "at 5pm" / "at 5:30 pm" / "at 17:00"
+  let dueHour: string | undefined;
+  let dueMinute: string | undefined;
+  const timeMatch = lower.match(/\bat\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/);
+  if (timeMatch) {
+    let hour = parseInt(timeMatch[1], 10);
+    const minute = timeMatch[2] ? parseInt(timeMatch[2], 10) : 0;
+    const meridiem = timeMatch[3];
+    if (meridiem === "pm" && hour < 12) hour += 12;
+    if (meridiem === "am" && hour === 12) hour = 0;
+    if (hour >= 0 && hour <= 23) {
+      dueHour = hour.toString().padStart(2, "0");
+      dueMinute = minute.toString().padStart(2, "0");
+    }
+  }
+
+  // Fuzzy-match a mentioned category name against existing categories
+  const { data: cats } = await supabase
+    .from("categories")
+    .select("id, name")
+    .is("deleted_at", null)
+    .order("sort_order");
+  let categoryId = "";
+  for (const cat of cats || []) {
+    if (cat.name && lower.includes(cat.name.toLowerCase())) {
+      categoryId = cat.id;
+      break;
+    }
+  }
+  if (!categoryId) categoryId = cats?.[0]?.id || "";
+
+  // Clean the task name: strip common voice-command lead-ins and trailing metadata
+  // the fields above already captured, so the name reads naturally in the modal.
+  let name = trimmed
+    .replace(/^(please\s+)?(add|create|make|new|start)\s+(a\s+|an\s+)?task\s*(to\s+|called\s+|named\s+|for\s+)?/i, "")
+    .replace(/^remind me to\s+/i, "")
+    .replace(/^i (need|have) to\s+/i, "")
+    .replace(/\b(high|medium|low|normal)\s+priority\b/i, "")
+    .replace(/\burgent\b/i, "")
+    .replace(/\btomorrow\b/i, "")
+    .replace(/\btoday\b/i, "")
+    .replace(/\bat\s+\d{1,2}(?::\d{2})?\s*(am|pm)?\b/i, "")
+    .replace(/\s{2,}/g, " ")
+    .trim()
+    .replace(/^[,.\-\s]+|[,.\-\s]+$/g, "");
+  if (!name) name = trimmed;
+  name = name.charAt(0).toUpperCase() + name.slice(1);
+
+  return {
+    name,
+    categoryId,
+    priority,
+    scheduledDate,
+    timeBlock,
+    dueHour: dueHour ?? "09",
+    dueMinute: dueMinute ?? "00",
+  };
+}
+
 // Global search across tasks, habits, and notes (Command Palette & Ask AI)
 export async function searchEverything(query: string, filter: string = "all") {
   const supabase = createSupabaseServerClient();
@@ -260,8 +430,10 @@ function parseCategoryCreationIntent(message: string) {
   const normalized = message.replace(/\s+/g, " ").trim();
   const lower = normalized.toLowerCase();
 
+  // Accepts "create/add/make/start/new [a/an] sub-category X [under/in Y]" —
+  // broadened beyond "create" alone since voice phrasing rarely says "create".
   const subcategoryMatch = normalized.match(
-    /\bcreate\s+(?:a\s+|an\s+|new\s+)?sub(?:-| )?category\s+(.+?)(?:\s+(?:under|inside|in|for)\s+(?:category\s+)?(.+))?$/i
+    /\b(?:create|add|make|start|new)\s+(?:a\s+|an\s+|new\s+)?sub(?:-| )?category\s+(?:called\s+|named\s+)?(.+?)(?:\s+(?:under|inside|in|for)\s+(?:category\s+)?(.+))?$/i
   );
 
   if (subcategoryMatch) {
@@ -273,7 +445,7 @@ function parseCategoryCreationIntent(message: string) {
   }
 
   const categoryMatch = normalized.match(
-    /\bcreate\s+(?:a\s+|an\s+|new\s+)?(?:category|project)\s+(.+)$/i
+    /\b(?:create|add|make|start|new)\s+(?:a\s+|an\s+|new\s+)?(?:category|project|list)\s+(?:called\s+|named\s+|for\s+)?(.+)$/i
   );
 
   if (categoryMatch || (lower.includes("new category") && lower.split("new category")[1]?.trim())) {
@@ -300,6 +472,146 @@ async function findCategoryByName(supabase: ReturnType<typeof createSupabaseServ
   return data;
 }
 
+// Gathers a compact, real snapshot of the user's data (tasks, habits, notes)
+// to ground the AI chat's replies — instead of the assistant talking about
+// invented numbers with no relationship to what's actually in the database.
+async function buildAssistantContext(supabase: ReturnType<typeof createSupabaseServerClient>) {
+  const todayStr = new Date().toISOString().split("T")[0];
+
+  const [tasksRes, occRes, habitsRes, habitOccRes, notesRes, catsRes] = await Promise.all([
+    supabase
+      .from("tasks")
+      .select("id, name, priority, archived, category_id")
+      .is("deleted_at", null)
+      .eq("archived", false),
+    supabase
+      .from("task_occurrences")
+      .select("task_id, date, time_block, completed_at")
+      .is("deleted_at", null)
+      .gte("date", todayStr)
+      .order("date"),
+    supabase.from("habits").select("id, name, time_block, days_of_week").is("deleted_at", null),
+    supabase
+      .from("habit_occurrences")
+      .select("habit_id, date, completed_at, skipped_at")
+      .is("deleted_at", null)
+      .eq("date", todayStr),
+    supabase
+      .from("notes")
+      .select("content, status, created_at")
+      .is("deleted_at", null)
+      .order("created_at", { ascending: false })
+      .limit(8) as unknown as Promise<{ data: { content: string; status: string; created_at: string }[] | null }>,
+    supabase.from("categories").select("id, name").is("deleted_at", null),
+  ]);
+
+  const tasks = tasksRes.data || [];
+  const occurrences = occRes.data || [];
+  const habits = habitsRes.data || [];
+  const habitOccs = habitOccRes.data || [];
+  const notes = notesRes.data || [];
+  const cats = catsRes.data || [];
+  const catNameById = new Map(cats.map((c) => [c.id, c.name]));
+
+  const todaysOccurrences = occurrences.filter((o) => o.date === todayStr);
+  const pendingToday = todaysOccurrences.filter((o) => !o.completed_at);
+  const overdueOccurrences = occurrences.filter((o) => o.date < todayStr && !o.completed_at);
+  const taskById = new Map(tasks.map((t) => [t.id, t]));
+
+  const pendingTodayLines = pendingToday
+    .slice(0, 15)
+    .map((o) => {
+      const task = taskById.get(o.task_id);
+      if (!task) return null;
+      const cat = catNameById.get(task.category_id) || "Uncategorized";
+      return `- "${task.name}" (${task.priority} priority, ${cat}, ${o.time_block} block)`;
+    })
+    .filter(Boolean)
+    .join("\n") || "None";
+
+  const overdueLines = overdueOccurrences
+    .slice(0, 10)
+    .map((o) => {
+      const task = taskById.get(o.task_id);
+      return task ? `- "${task.name}" was due ${o.date}` : null;
+    })
+    .filter(Boolean)
+    .join("\n") || "None";
+
+  const habitLines = habits
+    .map((h) => {
+      const occ = habitOccs.find((o) => o.habit_id === h.id);
+      const status = occ?.completed_at ? "done today" : occ?.skipped_at ? "skipped today" : "not done yet today";
+      return `- "${h.name}" (${h.time_block} block): ${status}`;
+    })
+    .join("\n") || "No habits configured yet";
+
+  const noteLines = notes
+    .map((n) => `- [${n.status}] ${n.content.slice(0, 140)}`)
+    .join("\n") || "No notes";
+
+  return `Today's date: ${todayStr}
+
+PENDING TASKS TODAY (${pendingToday.length} total, showing up to 15):
+${pendingTodayLines}
+
+OVERDUE TASKS (${overdueOccurrences.length} total, showing up to 10):
+${overdueLines}
+
+HABITS:
+${habitLines}
+
+RECENT NOTES (up to 8):
+${noteLines}
+
+CATEGORIES: ${cats.map((c) => c.name).join(", ") || "None yet"}`;
+}
+
+async function callOpenRouterChat(
+  apiKey: string,
+  context: string,
+  history: Array<{ role: string; content: string }>,
+  userMessage: string
+) {
+  const systemPrompt = `You are Orbit AI, a personal life-operating-system assistant embedded in the user's task/habit/notes app. You have real, live access to their data below — always answer using it, never invent numbers or tasks that aren't listed. Be concise, direct, and conversational (a few sentences, not a report). If asked to do something the app can't yet execute directly through you (like rescheduling a specific task), say so plainly and suggest they do it from the relevant page, rather than pretending to have done it.
+
+CURRENT DATA SNAPSHOT:
+${context}`;
+
+  const messages = [
+    { role: "system", content: systemPrompt },
+    ...history.slice(-10).map((m) => ({
+      role: m.role === "ai" ? "assistant" : m.role,
+      content: m.content,
+    })),
+    { role: "user", content: userMessage },
+  ];
+
+  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model: "anthropic/claude-3.5-haiku",
+      messages,
+      temperature: 0.4,
+      max_tokens: 500,
+    }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`OpenRouter request failed: ${errText}`);
+  }
+
+  const data = await res.json();
+  const reply = data?.choices?.[0]?.message?.content;
+  if (!reply) throw new Error("OpenRouter returned no reply");
+  return reply as string;
+}
+
 export async function processAIChatMessage(userMessage: string, history: Array<{ role: string; content: string }>) {
   const supabase = createSupabaseServerClient();
   const { data: settings } = await supabase.from("settings").select("*").maybeSingle();
@@ -307,9 +619,9 @@ export async function processAIChatMessage(userMessage: string, history: Array<{
   const lower = userMessage.toLowerCase();
   const categoryIntent = parseCategoryCreationIntent(userMessage);
 
-  // If OpenRouter key is configured, we could call OpenRouter API.
-  // For immediate responsiveness and structured reliability, we implement intelligent intent parsing
-  // producing clean Safe/Structural/Destructive execution plans!
+  // Structural/destructive commands are handled deterministically (no LLM
+  // needed, and we don't want an LLM improvising a database mutation).
+  // Everything else is answered by a real LLM call grounded in live data below.
 
   // Case 1: Destructive command ("delete project", "remove category", "archive everything")
   if (lower.includes("delete") && (lower.includes("category") || lower.includes("project"))) {
@@ -373,27 +685,30 @@ export async function processAIChatMessage(userMessage: string, history: Array<{
     };
   }
 
-  // Case 3: Reschedule / Move commands ("reschedule after 6 pm", "move chemistry to tomorrow")
-  if (lower.includes("reschedule") || lower.includes("move") || lower.includes("schedule")) {
+  // Case 3+: General conversation, questions about tasks/habits/notes, and
+  // reschedule/status requests we don't yet execute directly — all answered
+  // by a real LLM call grounded in the user's actual current data.
+  const context = await buildAssistantContext(supabase);
+  const apiKey = settings?.openrouter_api_key;
+
+  if (!apiKey) {
     return {
-      reply: "I've prepared a safe execution schedule adjustment. Here is your proposed action:",
-      executionPlan: [
-        {
-          id: "step-1",
-          tier: "safe",
-          actionName: "update_task_schedule",
-          description: "Reschedule 3 pending evening tasks to Tomorrow Morning (09:00 AM block).",
-          payload: { targetBlock: "morning", taskCount: 3 },
-        },
-      ] as ExecutionStep[],
+      reply:
+        "I can see your real task, habit, and note data, but I need an OpenRouter API key to have a full conversation about it — add one in Settings > Integrations. Here's what I can see right now:\n\n" +
+        context,
+      executionPlan: null,
     };
   }
 
-  // Default conversational response with actionable advice
-  return {
-    reply: `I've analyzed your current workflow and tasks. You have 3 items left in your afternoon block. Would you like me to focus your dashboard on the current time block or capture a new task for tonight?`,
-    executionPlan: null,
-  };
+  try {
+    const reply = await callOpenRouterChat(apiKey, context, history, userMessage);
+    return { reply, executionPlan: null };
+  } catch (err) {
+    return {
+      reply: `I hit an error talking to the AI model (${err instanceof Error ? err.message : "unknown error"}). Your data is fine — this is just a connectivity issue with OpenRouter. Try again in a moment, or check your API key in Settings > Integrations.`,
+      executionPlan: null,
+    };
+  }
 }
 
 // Execute confirmed Execution Plan steps
@@ -417,7 +732,7 @@ export async function executePlanSteps(steps: ExecutionStep[]) {
             name,
             color: typeof step.payload.color === "string" ? step.payload.color : null,
           } as any)
-          .select("id")
+          .select("id, name, color")
           .single();
 
         if (error || !data) throw new Error(error?.message || "Failed to create category.");
@@ -470,7 +785,7 @@ export async function executePlanSteps(steps: ExecutionStep[]) {
             category_id: parent.id,
             color: typeof step.payload.color === "string" ? step.payload.color : null,
           } as any)
-          .select("id")
+          .select("id, name, color, category_id")
           .single();
 
         if (error || !data) throw new Error(error?.message || "Failed to create subcategory.");

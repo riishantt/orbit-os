@@ -33,16 +33,36 @@ import { CURATED_COLORS } from "@/lib/colors";
 import type { CategoryTreeItem } from "@/app/(app)/tasks/actions";
 import type { PriorityEnum, TimeBlockEnum } from "@/lib/supabase/types";
 
+export interface AddTaskDraft {
+  name?: string;
+  categoryId?: string;
+  priority?: PriorityEnum;
+  scheduledDate?: string;
+  dueHour?: string;
+  dueMinute?: string;
+  timeBlock?: TimeBlockEnum;
+  context?: string;
+}
+
 interface AddTaskModalProps {
   categories: CategoryTreeItem[];
+  /** Controlled open state, e.g. for opening pre-filled from a voice capture. Uncontrolled (with its own trigger button) if omitted. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Fields to pre-fill whenever the modal transitions to open — used for voice-capture review. */
+  initialValues?: AddTaskDraft;
+  /** Hide the built-in "Add Task" trigger button, for controlled/global usage. */
+  hideTrigger?: boolean;
 }
 
 const DUE_HOURS = Array.from({ length: 24 }, (_, hour) => hour.toString().padStart(2, "0"));
-const DUE_MINUTES = Array.from({ length: 12 }, (_, index) => (index * 5).toString().padStart(2, "0"));
+const DUE_MINUTES = Array.from({ length: 60 }, (_, minute) => minute.toString().padStart(2, "0"));
 
-export function AddTaskModal({ categories }: AddTaskModalProps) {
+export function AddTaskModal({ categories, open: openProp, onOpenChange, initialValues, hideTrigger }: AddTaskModalProps) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = openProp !== undefined ? openProp : internalOpen;
+  const setOpen = onOpenChange ?? setInternalOpen;
   const [loading, setLoading] = useState(false);
   const [localCategories, setLocalCategories] = useState<CategoryTreeItem[]>(categories);
   const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
@@ -50,17 +70,21 @@ export function AddTaskModal({ categories }: AddTaskModalProps) {
   const [newCategoryName, setNewCategoryName] = useState("");
   const [newCategoryColor, setNewCategoryColor] = useState(CURATED_COLORS[0].value);
 
-  const [name, setName] = useState("");
-  const [scheduledDate, setScheduledDate] = useState<string>(toDateString());
-  const [timeBlock, setTimeBlock] = useState<TimeBlockEnum>("morning");
-  const [dueHour, setDueHour] = useState("09");
-  const [dueMinute, setDueMinute] = useState("00");
-  const [categoryId, setCategoryId] = useState<string>(categories[0]?.id || "");
+  // initialValues (voice-capture drafts) seed state directly at construction
+  // time rather than via an effect — callers that need a fresh draft applied
+  // should remount with a changing `key`, which is the React-recommended way
+  // to reset state instead of syncing it reactively from props.
+  const [name, setName] = useState(initialValues?.name ?? "");
+  const [scheduledDate, setScheduledDate] = useState<string>(initialValues?.scheduledDate ?? toDateString());
+  const [timeBlock, setTimeBlock] = useState<TimeBlockEnum>(initialValues?.timeBlock ?? "morning");
+  const [dueHour, setDueHour] = useState(initialValues?.dueHour ?? "09");
+  const [dueMinute, setDueMinute] = useState(initialValues?.dueMinute ?? "00");
+  const [categoryId, setCategoryId] = useState<string>(initialValues?.categoryId || categories[0]?.id || "");
   const [subcategoryId, setSubcategoryId] = useState<string>("");
   const [subSubcategoryId, setSubSubcategoryId] = useState<string>("");
-  const [priority, setPriority] = useState<PriorityEnum>("low");
+  const [priority, setPriority] = useState<PriorityEnum>(initialValues?.priority ?? "low");
   const [reminderVal, setReminderVal] = useState<string>("default");
-  const [context, setContext] = useState("");
+  const [context, setContext] = useState(initialValues?.context ?? "");
 
   const selectedCategory = localCategories.find((c) => c.id === categoryId);
   const subcategories = selectedCategory?.subcategories || [];
@@ -151,16 +175,21 @@ export function AddTaskModal({ categories }: AddTaskModalProps) {
   };
 
   return (
+    <>
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button className="gap-2 min-h-10 md:min-h-9" />}>
-        <Plus data-icon="inline-start" className="size-4" />
-        <span>Add Task</span>
-      </DialogTrigger>
-      <DialogContent className="max-w-lg">
+      {!hideTrigger && (
+        <DialogTrigger render={<Button className="gap-2 min-h-10 md:min-h-9" />}>
+          <Plus data-icon="inline-start" className="size-4" />
+          <span>Add Task</span>
+        </DialogTrigger>
+      )}
+      <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Create Task</DialogTitle>
+          <DialogTitle>{initialValues ? "Review Voice-Captured Task" : "Create Task"}</DialogTitle>
           <DialogDescription>
-            Add a new task to your Orbit workflow. Schedule it for today or save to archive.
+            {initialValues
+              ? "Here's what I understood from your voice capture. Edit anything, then Save to add it — or Cancel to discard."
+              : "Add a new task to your Orbit workflow. Schedule it for today or save to archive."}
           </DialogDescription>
         </DialogHeader>
 
@@ -430,7 +459,8 @@ export function AddTaskModal({ categories }: AddTaskModalProps) {
           </DialogFooter>
         </form>
       </DialogContent>
-      <Dialog open={categoryDialogOpen} onOpenChange={setCategoryDialogOpen}>
+    </Dialog>
+    <Dialog open={categoryDialogOpen} onOpenChange={setCategoryDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Create Category</DialogTitle>
@@ -482,8 +512,8 @@ export function AddTaskModal({ categories }: AddTaskModalProps) {
               </Button>
             </DialogFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+      </DialogContent>
     </Dialog>
+    </>
   );
 }

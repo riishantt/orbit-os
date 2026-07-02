@@ -40,18 +40,18 @@ export function CategoryPicker({
       {/* Mobile cascading Select dropdowns */}
       <div className="flex md:hidden flex-col gap-2.5 w-full">
         <Select
-          value={selectedCategoryId || "all"}
+          value={selectedCategoryId || undefined}
           onValueChange={(val) => {
             if (!val) return;
-            if (val === "all") onSelectCategory(null);
-            else onSelectCategory(val);
+            onSelectCategory(val);
           }}
         >
           <SelectTrigger aria-label="Category" className="w-full min-h-11 text-base sm:text-sm">
-            <SelectValue placeholder="All Categories" />
+            <SelectValue placeholder="Select Category">
+              {selectedCategory?.name || "Select Category"}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Categories</SelectItem>
             {categories.map((c) => (
               <SelectItem key={c.id} value={c.id}>
                 <span className="flex items-center gap-2">
@@ -78,7 +78,11 @@ export function CategoryPicker({
             }}
           >
             <SelectTrigger aria-label="Subcategory" className="w-full min-h-11 text-base sm:text-sm">
-              <SelectValue placeholder="All Subcategories" />
+              <SelectValue placeholder="All Subcategories">
+                {selectedSubcategoryId
+                  ? subcategories.find((s) => s.id === selectedSubcategoryId)?.name || "All Subcategories"
+                  : "All Subcategories"}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Subcategories</SelectItem>
@@ -101,7 +105,11 @@ export function CategoryPicker({
             }}
           >
             <SelectTrigger aria-label="Sub-subcategory" className="w-full min-h-11 text-base sm:text-sm">
-              <SelectValue placeholder="All Sub-subcategories" />
+              <SelectValue placeholder="All Sub-subcategories">
+                {selectedSubSubcategoryId
+                  ? subSubcategories.find((ss) => ss.id === selectedSubSubcategoryId)?.name || "All Sub-subcategories"
+                  : "All Sub-subcategories"}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Sub-subcategories</SelectItem>
@@ -119,13 +127,6 @@ export function CategoryPicker({
       <div className="hidden md:flex flex-col gap-2">
         {/* Row 1: Top-level categories */}
         <div className="flex flex-wrap items-center gap-1.5">
-          <Button
-            variant={selectedCategoryId === null ? "default" : "outline"}
-            size="sm"
-            onClick={() => onSelectCategory(null)}
-          >
-            All
-          </Button>
           {categories.map((cat) => {
             const isSelected = cat.id === selectedCategoryId;
             return (
@@ -133,7 +134,7 @@ export function CategoryPicker({
                 key={cat.id}
                 variant={isSelected ? "default" : "outline"}
                 size="sm"
-                onClick={() => onSelectCategory(isSelected ? null : cat.id)}
+                onClick={() => onSelectCategory(cat.id)}
                 className="gap-1.5"
               >
                 {cat.color && (

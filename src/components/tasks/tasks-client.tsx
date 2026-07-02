@@ -19,8 +19,9 @@ export function TasksClient({ categories, allTasks }: TasksClientProps) {
   const [view, setView] = useState<"column" | "kanban">("column");
   const [showArchived, setShowArchived] = useState(false);
 
-  // 3-level Category drill-down state
-  const [selectedCatId, setSelectedCatId] = useState<string | null>(null);
+  // 3-level Category drill-down state — defaults to the first category since
+  // there is no more "All Categories" option (tasks require a category to exist)
+  const [selectedCatId, setSelectedCatId] = useState<string | null>(categories[0]?.id ?? null);
   const [selectedSubcatId, setSelectedSubcatId] = useState<string | null>(null);
   const [selectedSubSubcatId, setSelectedSubSubcatId] = useState<string | null>(null);
 

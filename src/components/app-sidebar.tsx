@@ -72,7 +72,9 @@ export function AppSidebar() {
   const handleRefreshEverything = () => {
     setRefreshing(true);
     router.refresh();
-    window.location.reload();
+    // router.refresh() re-fetches server components in place; a hard reload
+    // here would throw away Next.js's client-side route cache on every use.
+    setTimeout(() => setRefreshing(false), 600);
   };
 
   return (
