@@ -1,0 +1,268 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { recordEvent } from "@/lib/db/events";
+import { softDeleteEntity } from "@/lib/db/trash";
+import { toDateString } from "@/lib/time-blocks";
+import type { PriorityEnum, TimeBlockEnum } from "@/lib/supabase/types";
+
+export interface CategoryTreeItem {
+  id: string;
+  name: string;
+  color: string | null;
+  sort_order: number;
+  subcategories: {
+    id: string;
+    category_id: string;
+    name: string;
+    color: string | null;
+    sort_order: number;
+    sub_subcategories: {
+      id: string;
+      subcategory_id: string;
+      name: string;
+      color: string | null;
+      sort_order: number;
+    }[];
+  }[];
+}
+
+export async function getCategoryTree(): Promise<CategoryTreeItem[]> {
+  const supabase = createSupabaseServerClient();
+  const [catsRes, subcatsRes, subsubcatsRes] = await Promise.all([
+    supabase.from("categories").select("*").is("deleted_at", null).order("sort_order"),
+    supabase.from("subcategories").select("*").is("deleted_at", null).order("sort_order"),
+    supabase.from("sub_subcategories").select("*").is("deleted_at", null).order("sort_order"),
+  ]);
+
+  const cats = catsRes.data || [];
+  const subcats = subcatsRes.data || [];
+  const subsubcats = subsubcatsRes.data || [];
+
+  return cats.map((cat) => ({
+    ...cat,
+    subcategories: subcats
+      .filter((sub) => sub.category_id === cat.id)
+      .map((sub) => ({
+        ...sub,
+        sub_subcategories: subsubcats.filter((ss) => ss.subcategory_id === sub.id),
+      })),
+  }));
+}
+
+export async function getTasks({
+  categoryId,
+  subcategoryId,
+  subSubcategoryId,
+  showArchived = false,
+}: {
+  categoryId?: string | null;
+  subcategoryId?: string | null;
+  subSubcategoryId?: string | null;
+  showArchived?: boolean;
+} = {}) {
+  const supabase = createSupabaseServerClient();
+  let query = supabase
+    .from("tasks")
+    .select(`
+      *,
+      category:categories(id, name, color),
+      subcategory:subcategories(id, name, color),
+      sub_subcategory:sub_subcategories(id, name, color)
+    `)
+    .is("deleted_at", null)
+    .eq("archived", showArchived);
+
+  if (categoryId) query = query.eq("category_id", categoryId);
+  if (subcategoryId) query = query.eq("subcategory_id", subcategoryId);
+  if (subSubcategoryId) query = query.eq("sub_subcategory_id", subSubcategoryId);
+
+  const { data, error } = await query.order("created_at", { ascending: false });
+  if (error) throw new Error(error.message);
+
+  // Sort by priority (high > medium > low)
+  const prioWeight: Record<string, number> = { high: 3, medium: 2, low: 1 };
+  return (data || []).sort((a, b) => (prioWeight[b.priority] || 0) - (prioWeight[a.priority] || 0));
+}
+
+export async function getAllTasksForKanban(showArchived = false) {
+  const supabase = createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("tasks")
+    .select(`
+      *,
+      category:categories(id, name, color),
+      subcategory:subcategories(id, name, color),
+      sub_subcategory:sub_subcategories(id, name, color)
+    `)
+    .is("deleted_at", null)
+    .eq("archived", showArchived);
+
+  if (error) throw new Error(error.message);
+  return data || [];
+}
+
+export async function createTask(input: {
+  name: string;
+  categoryId: string;
+  subcategoryId?: string | null;
+  subSubcategoryId?: string | null;
+  priority: PriorityEnum;
+  context?: string | null;
+  scheduledDate?: string | null;
+  timeBlock?: TimeBlockEnum | null;
+  reminderOffsets?: number[] | null;
+}) {
+  const supabase = createSupabaseServerClient();
+  const archived = !input.scheduledDate;
+
+  const { data: task, error } = await supabase
+    .from("tasks")
+    .insert({
+      name: input.name,
+      category_id: input.categoryId,
+      subcategory_id: input.subcategoryId || null,
+      sub_subcategory_id: input.subSubcategoryId || null,
+      priority: input.priority,
+      context: input.context || null,
+      archived,
+      archived_at: archived ? new Date().toISOString() : null,
+      created_by: "user",
+    })
+    .select()
+    .single();
+
+  if (error || !task) throw new Error(error?.message || "Failed to create task");
+
+  await recordEvent(supabase, {
+    actor: "user",
+    action: "task.created",
+    summary: `Created task "${task.name}"`,
+    entityType: "task",
+    entityId: task.id,
+  });
+
+  if (input.scheduledDate && input.timeBlock) {
+    await supabase.from("task_occurrences").insert({
+      task_id: task.id,
+      date: input.scheduledDate,
+      time_block: input.timeBlock,
+      reminder_offsets: input.reminderOffsets || null,
+    });
+  }
+
+  revalidatePath("/");
+  revalidatePath("/tasks");
+  return task;
+}
+
+export async function updateTaskCategory(taskId: string, categoryId: string) {
+  const supabase = createSupabaseServerClient();
+  const { error } = await supabase
+    .from("tasks")
+    .update({
+      category_id: categoryId,
+      subcategory_id: null,
+      sub_subcategory_id: null,
+    })
+    .eq("id", taskId);
+
+  if (error) throw new Error(error.message);
+
+  await recordEvent(supabase, {
+    actor: "user",
+    action: "task.moved",
+    summary: `Moved task to category ${categoryId}`,
+    entityType: "task",
+    entityId: taskId,
+  });
+
+  revalidatePath("/tasks");
+  revalidatePath("/");
+}
+
+export async function toggleTaskArchive(taskId: string, archived: boolean) {
+  const supabase = createSupabaseServerClient();
+  const { error } = await supabase
+    .from("tasks")
+    .update({
+      archived,
+      archived_at: archived ? new Date().toISOString() : null,
+    })
+    .eq("id", taskId);
+
+  if (error) throw new Error(error.message);
+
+  await recordEvent(supabase, {
+    actor: "user",
+    action: archived ? "task.archived" : "task.unarchived",
+    summary: `${archived ? "Archived" : "Unarchived"} task`,
+    entityType: "task",
+    entityId: taskId,
+  });
+
+  revalidatePath("/tasks");
+  revalidatePath("/");
+}
+
+export async function deleteTask(taskId: string, taskName: string) {
+  const supabase = createSupabaseServerClient();
+  await softDeleteEntity(supabase, {
+    table: "tasks",
+    id: taskId,
+    nameSnapshot: taskName,
+    deletedBy: "user",
+  });
+
+  await recordEvent(supabase, {
+    actor: "user",
+    action: "task.deleted",
+    summary: `Deleted task "${taskName}"`,
+    entityType: "task",
+    entityId: taskId,
+  });
+
+  revalidatePath("/tasks");
+  revalidatePath("/");
+}
+
+export async function addTaskToToday(taskId: string, timeBlock: TimeBlockEnum) {
+  const supabase = createSupabaseServerClient();
+  const today = toDateString();
+
+  // Check if already exists today
+  const { data: existing } = await supabase
+    .from("task_occurrences")
+    .select("id, time_block")
+    .eq("task_id", taskId)
+    .eq("date", today)
+    .is("deleted_at", null)
+    .maybeSingle();
+
+  if (existing) {
+    if (existing.time_block !== timeBlock) {
+      await supabase
+        .from("task_occurrences")
+        .update({ time_block: timeBlock })
+        .eq("id", existing.id);
+    }
+  } else {
+    await supabase.from("task_occurrences").insert({
+      task_id: taskId,
+      date: today,
+      time_block: timeBlock,
+    });
+  }
+
+  await recordEvent(supabase, {
+    actor: "user",
+    action: "task.scheduled_today",
+    summary: `Added task to Today (${timeBlock})`,
+    entityType: "task",
+    entityId: taskId,
+  });
+
+  revalidatePath("/");
+  revalidatePath("/tasks");
+}

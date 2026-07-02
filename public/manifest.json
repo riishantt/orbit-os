@@ -1,0 +1,17 @@
+{
+  "name": "Orbit — AI-Native Life Operating System",
+  "short_name": "Orbit",
+  "description": "Single-user, explainable AI-native life operating system with PIN security, time blocks, and deterministic reminders.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64",
+      "type": "image/x-icon"
+    }
+  ]
+}

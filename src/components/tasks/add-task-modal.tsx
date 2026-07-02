@@ -1,0 +1,267 @@
+"use client";
+
+import { useState } from "react";
+import { toast } from "sonner";
+import { Plus, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { FieldGroup, Field, FieldLabel } from "@/components/ui/field";
+import { TIME_BLOCK_ORDER, TIME_BLOCK_LABELS, TIME_BLOCK_ICONS, toDateString } from "@/lib/time-blocks";
+import { createTask } from "@/app/(app)/tasks/actions";
+import type { CategoryTreeItem } from "@/app/(app)/tasks/actions";
+import type { PriorityEnum, TimeBlockEnum } from "@/lib/supabase/types";
+
+interface AddTaskModalProps {
+  categories: CategoryTreeItem[];
+}
+
+export function AddTaskModal({ categories }: AddTaskModalProps) {
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const [name, setName] = useState("");
+  const [scheduledDate, setScheduledDate] = useState<string>(toDateString());
+  const [timeBlock, setTimeBlock] = useState<TimeBlockEnum>("morning");
+  const [categoryId, setCategoryId] = useState<string>(categories[0]?.id || "");
+  const [subcategoryId, setSubcategoryId] = useState<string>("");
+  const [subSubcategoryId, setSubSubcategoryId] = useState<string>("");
+  const [priority, setPriority] = useState<PriorityEnum>("medium");
+  const [context, setContext] = useState("");
+
+  const selectedCategory = categories.find((c) => c.id === categoryId);
+  const subcategories = selectedCategory?.subcategories || [];
+  const selectedSubcategory = subcategories.find((s) => s.id === subcategoryId);
+  const subSubcategories = selectedSubcategory?.sub_subcategories || [];
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || !categoryId) {
+      toast.error("Task Name and Category are required");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await createTask({
+        name: name.trim(),
+        categoryId,
+        subcategoryId: subcategoryId || null,
+        subSubcategoryId: subSubcategoryId || null,
+        priority,
+        context: context.trim() || null,
+        scheduledDate: scheduledDate || null,
+        timeBlock: scheduledDate ? timeBlock : null,
+      });
+
+      toast.success("Task created successfully");
+      setName("");
+      setContext("");
+      setOpen(false);
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to create task");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger render={<Button className="gap-2" />}>
+        <Plus data-icon="inline-start" className="size-4" />
+        <span>Add Task</span>
+      </DialogTrigger>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Create Task</DialogTitle>
+          <DialogDescription>
+            Add a new task to your Orbit workflow. Schedule it for today or save to archive.
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSave} className="flex flex-col gap-4 py-2">
+          <FieldGroup className="gap-4">
+            {/* 1. Task Name */}
+            <Field>
+              <FieldLabel htmlFor="task-name">Task Name</FieldLabel>
+              <Input
+                id="task-name"
+                placeholder="e.g. Physics Assignment 4"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+              />
+            </Field>
+
+            {/* 2. Schedule */}
+            <div className="grid grid-cols-2 gap-3">
+              <Field>
+                <FieldLabel htmlFor="schedule-date">Schedule Date</FieldLabel>
+                <Input
+                  id="schedule-date"
+                  type="date"
+                  value={scheduledDate}
+                  onChange={(e) => setScheduledDate(e.target.value)}
+                />
+              </Field>
+
+              <Field>
+                <FieldLabel>Time Block</FieldLabel>
+                <Select
+                  value={timeBlock}
+                  onValueChange={(val) => val && setTimeBlock(val as TimeBlockEnum)}
+                  disabled={!scheduledDate}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {TIME_BLOCK_ORDER.map((block) => (
+                      <SelectItem key={block} value={block}>
+                        {TIME_BLOCK_ICONS[block]} {TIME_BLOCK_LABELS[block]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+            </div>
+
+            {/* 3. Category (3-level Picker) */}
+            <Field>
+              <FieldLabel>Category</FieldLabel>
+              <div className="flex flex-col gap-2">
+                <Select
+                  value={categoryId}
+                  onValueChange={(val) => {
+                    if (!val) return;
+                    setCategoryId(val);
+                    setSubcategoryId("");
+                    setSubSubcategoryId("");
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select Category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categories.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>
+                        {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                {subcategories.length > 0 && (
+                  <Select
+                    value={subcategoryId}
+                    onValueChange={(val) => {
+                      if (!val) return;
+                      setSubcategoryId(val);
+                      setSubSubcategoryId("");
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select Subcategory (Optional)" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {subcategories.map((s) => (
+                        <SelectItem key={s.id} value={s.id}>
+                          {s.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+
+                {subSubcategories.length > 0 && (
+                  <Select
+                    value={subSubcategoryId}
+                    onValueChange={(val) => val && setSubSubcategoryId(val)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select Sub-subcategory (Optional)" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {subSubcategories.map((ss) => (
+                        <SelectItem key={ss.id} value={ss.id}>
+                          {ss.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              </div>
+            </Field>
+
+            {/* 4. Priority */}
+            <Field>
+              <FieldLabel>Priority</FieldLabel>
+              <Select
+                value={priority}
+                onValueChange={(val) => val && setPriority(val as PriorityEnum)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="low">Low</SelectItem>
+                  <SelectItem value="medium">Medium</SelectItem>
+                  <SelectItem value="high">High</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
+
+            {/* 5. Context */}
+            <Field>
+              <div className="flex items-center justify-between mb-1">
+                <FieldLabel htmlFor="task-context">Context (Markdown)</FieldLabel>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 gap-1 text-xs text-primary"
+                  onClick={() => toast.info("AI Context Improvement will unlock in Phase 4")}
+                >
+                  <Sparkles className="size-3" />
+                  Improve
+                </Button>
+              </div>
+              <Textarea
+                id="task-context"
+                placeholder="Instructions, links, requirements, notes..."
+                rows={3}
+                value={context}
+                onChange={(e) => setContext(e.target.value)}
+              />
+            </Field>
+          </FieldGroup>
+
+          <DialogFooter className="mt-2">
+            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={loading}>
+              {loading ? "Saving..." : "Save Task"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

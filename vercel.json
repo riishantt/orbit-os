@@ -1,0 +1,16 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/reminders",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/cron/trash-cleanup",
+      "schedule": "0 0 * * *"
+    },
+    {
+      "path": "/api/cron/nightly-memory",
+      "schedule": "0 3 * * *"
+    }
+  ]
+}
