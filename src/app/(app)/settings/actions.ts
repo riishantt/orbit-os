@@ -150,13 +150,6 @@ export async function resetWholeProjectToCleanSlate() {
   await deleteAllById("categories");
   await deleteAllById("events");
 
-  await recordEvent(supabase, {
-    actor: "user",
-    action: "settings.clean_slate_reset",
-    summary: "Reset Orbit to a clean slate while preserving settings and API keys",
-    entityType: "settings",
-  });
-
   revalidatePath("/", "layout");
   return { success: true };
 }

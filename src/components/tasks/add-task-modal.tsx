@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -60,6 +60,13 @@ export function AddTaskModal({ categories }: AddTaskModalProps) {
   const subcategories = selectedCategory?.subcategories || [];
   const selectedSubcategory = subcategories.find((s) => s.id === subcategoryId);
   const subSubcategories = selectedSubcategory?.sub_subcategories || [];
+
+  useEffect(() => {
+    setLocalCategories(categories);
+    if (!categoryId && categories[0]?.id) {
+      setCategoryId(categories[0].id);
+    }
+  }, [categories]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -222,7 +229,9 @@ export function AddTaskModal({ categories }: AddTaskModalProps) {
                   }}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Select Category" />
+                    <SelectValue placeholder="Select Category">
+                      {selectedCategory?.name || "Select Category"}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {localCategories.map((c) => (
@@ -262,7 +271,9 @@ export function AddTaskModal({ categories }: AddTaskModalProps) {
                     }}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Select Subcategory (Optional)" />
+                      <SelectValue placeholder="Select Subcategory (Optional)">
+                        {selectedSubcategory?.name || "Select Subcategory (Optional)"}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       {subcategories.map((s) => (
@@ -280,7 +291,9 @@ export function AddTaskModal({ categories }: AddTaskModalProps) {
                     onValueChange={(val) => val && setSubSubcategoryId(val)}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Select Sub-subcategory (Optional)" />
+                      <SelectValue placeholder="Select Sub-subcategory (Optional)">
+                        {subSubcategories.find((ss) => ss.id === subSubcategoryId)?.name || "Select Sub-subcategory (Optional)"}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       {subSubcategories.map((ss) => (

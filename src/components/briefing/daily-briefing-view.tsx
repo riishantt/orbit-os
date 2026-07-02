@@ -15,6 +15,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Empty } from "@/components/ui/empty";
 import { cn } from "@/lib/utils";
 
 interface DailyBriefingViewProps {
@@ -34,6 +35,19 @@ export function DailyBriefingView({ initialBriefing, onOpenEod }: DailyBriefingV
       toast.success("Daily Briefing refreshed from live telemetry!");
     }, 800);
   };
+
+  if (!initialBriefing) {
+    return (
+      <Empty className="py-16 border rounded-xl bg-card/40">
+        <div className="flex flex-col items-center text-center gap-2 max-w-md">
+          <h3 className="font-semibold text-lg text-foreground">No daily briefing yet</h3>
+          <p className="text-sm text-muted-foreground">
+            Add tasks, habits, notes, or memories first. Orbit will show briefings after there is real data to summarize.
+          </p>
+        </div>
+      </Empty>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-8 max-w-4xl mx-auto pb-12">

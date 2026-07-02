@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Empty } from "@/components/ui/empty";
 import { cn } from "@/lib/utils";
 import { updateSuggestionStatus } from "@/app/(app)/ai/actions";
 
@@ -52,8 +53,18 @@ export function SuggestionsTab({ initialSuggestions }: SuggestionsTabProps) {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4">
-        {suggestions.map((s) => {
+      {suggestions.length === 0 ? (
+        <Empty className="py-16 border rounded-xl bg-card/40">
+          <div className="flex flex-col items-center text-center gap-2 max-w-md">
+            <h3 className="font-semibold text-lg text-foreground">No AI suggestions yet</h3>
+            <p className="text-sm text-muted-foreground">
+              Suggestions will appear after Orbit has real activity patterns to analyze.
+            </p>
+          </div>
+        </Empty>
+      ) : (
+        <div className="grid grid-cols-1 gap-4">
+          {suggestions.map((s) => {
           const isAccepted = s.status === "accepted";
           const isDismissed = s.status === "dismissed";
 
@@ -131,8 +142,9 @@ export function SuggestionsTab({ initialSuggestions }: SuggestionsTabProps) {
               </div>
             </div>
           );
-        })}
-      </div>
+          })}
+        </div>
+      )}
 
       {/* Explainable Reasoning Dialog (§13.3) */}
       <Dialog open={!!selectedReasoning} onOpenChange={(open) => !open && setSelectedReasoning(null)}>

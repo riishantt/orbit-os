@@ -19,10 +19,17 @@ export async function GET(request: Request) {
     .order("date", { ascending: false })
     .limit(50);
 
+  if (!occurrences || occurrences.length === 0) {
+    return NextResponse.json({
+      success: true,
+      message: "No task occurrence telemetry available; skipped nightly memory generation.",
+    });
+  }
+
   // 2. Perform automated behavioral pattern extraction
   const autoMemory = {
     category: "behavioral",
-    content: "Nightly Cron Observation: Study blocks scheduled before 12:00 PM have an 95% completion rate.",
+    content: `Nightly Cron Observation: ${occurrences.length} recent task occurrences are available for schedule analysis.`,
     confidence_score: 95,
     source_summary: "Learned from: Nightly Vercel Cron Telemetry Analysis",
     learned_from_days: 14,

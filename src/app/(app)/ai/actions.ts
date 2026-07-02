@@ -14,36 +14,8 @@ export async function getAISuggestions() {
     .is("deleted_at", null)
     .order("created_at", { ascending: false });
 
-  if (error || !data || data.length === 0) {
-    // Return sample/initial explainable suggestions if table is empty
-    return [
-      {
-        id: "sug-1",
-        type: "coaching",
-        title: "Move workout to morning block",
-        description: "You've skipped evening workouts 4 times this week. Moving them to morning matches your 95% morning completion rate.",
-        status: "pending",
-        reasoning: {
-          factors: ["4 consecutive skipped evening habit occurrences", "95% completion rate in morning block vs 40% in evening block"],
-          confidence: "92%",
-          dataRange: "Last 14 days",
-        },
-        created_at: new Date().toISOString(),
-      },
-      {
-        id: "sug-2",
-        type: "insight",
-        title: "Archive inactive 'Canva Redesign' project",
-        description: "No tasks or notes have been added or completed in this category for 32 days.",
-        status: "pending",
-        reasoning: {
-          factors: ["0 task completions in 32 days", "No upcoming scheduled occurrences"],
-          confidence: "88%",
-          dataRange: "Last 30 days",
-        },
-        created_at: new Date().toISOString(),
-      },
-    ];
+  if (error || !data) {
+    return [];
   }
 
   return data;
@@ -52,10 +24,6 @@ export async function getAISuggestions() {
 // Update suggestion status (accept / dismiss)
 export async function updateSuggestionStatus(id: string, status: "accepted" | "dismissed") {
   const supabase = createSupabaseServerClient();
-  if (id.startsWith("sug-")) {
-    // Mock sample suggestion action
-    return { success: true };
-  }
 
   await supabase
     .from("ai_suggestions")
@@ -289,14 +257,14 @@ export async function processAIChatMessage(userMessage: string, history: Array<{
   // Case 1: Destructive command ("delete project", "remove category", "archive everything")
   if (lower.includes("delete") && (lower.includes("category") || lower.includes("project"))) {
     return {
-      reply: "I found 1 category ('Canva Redesign') and its 4 associated tasks matching your request. Since deleting a category is a destructive action, please review the impact summary below or choose to archive instead.",
+      reply: "Deleting a category is a destructive action. Please review the impact summary below or choose to archive instead.",
       executionPlan: [
         {
           id: "step-1",
           tier: "destructive",
           actionName: "delete_category",
-          description: "Permanently soft-delete category 'Canva Redesign' and move 4 tasks to Trash.",
-          payload: { categoryName: "Canva Redesign", taskCount: 4 },
+          description: "Review the selected category and move its linked items to Trash only after confirmation.",
+          payload: { requiresCategorySelection: true },
         },
       ] as ExecutionStep[],
     };

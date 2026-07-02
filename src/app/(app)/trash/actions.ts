@@ -12,37 +12,14 @@ export async function getTrashItems() {
     .select("*")
     .order("deleted_at", { ascending: false });
 
-  if (error || !data || data.length === 0) {
-    return [
-      {
-        id: "trash-sample-1",
-        entity_type: "tasks",
-        entity_id: "sample-task-1",
-        name_snapshot: "Review Canva Redesign mockups",
-        deleted_by: "user",
-        reason: "Archived Project cleanup",
-        deleted_at: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
-        purge_at: new Date(Date.now() + 87 * 24 * 60 * 60 * 1000).toISOString(),
-      },
-      {
-        id: "trash-sample-2",
-        entity_type: "categories",
-        entity_id: "sample-cat-1",
-        name_snapshot: "Canva Redesign Project",
-        deleted_by: "ai",
-        reason: "AI Destructive execution (§13)",
-        deleted_at: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
-        purge_at: new Date(Date.now() + 85 * 24 * 60 * 60 * 1000).toISOString(),
-      },
-    ];
+  if (error || !data) {
+    return [];
   }
 
   return data;
 }
 
 export async function restoreTrashItem(trashId: string, nameSnapshot: string) {
-  if (trashId.startsWith("trash-sample-")) return { success: true };
-
   const supabase = createSupabaseServerClient();
   try {
     await restoreEntity(supabase, trashId);
@@ -64,8 +41,6 @@ export async function restoreTrashItem(trashId: string, nameSnapshot: string) {
 }
 
 export async function permanentDeleteTrashItem(trashId: string, nameSnapshot: string) {
-  if (trashId.startsWith("trash-sample-")) return { success: true };
-
   const supabase = createSupabaseServerClient();
   const { error } = await supabase.from("trash_index").delete().eq("id", trashId);
   if (error) return { success: false, error: error.message };

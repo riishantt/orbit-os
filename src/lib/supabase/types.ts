@@ -496,6 +496,8 @@ export interface Database {
           openrouter_model_id: string | null;
           openrouter_api_key: string | null;
           groq_api_key: string | null;
+          vapid_public_key: string | null;
+          vapid_private_key: string | null;
           updated_at: string;
         };
         Insert: {
@@ -515,6 +517,8 @@ export interface Database {
           openrouter_model_id?: string | null;
           openrouter_api_key?: string | null;
           groq_api_key?: string | null;
+          vapid_public_key?: string | null;
+          vapid_private_key?: string | null;
           updated_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["settings"]["Insert"]>;

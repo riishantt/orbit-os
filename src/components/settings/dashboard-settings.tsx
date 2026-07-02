@@ -21,12 +21,12 @@ interface DashboardSettingsProps {
 
 export function DashboardSettings({ overview, onNavigateToActivity }: DashboardSettingsProps) {
   const data = overview || {
-    completionPercentage: 88,
-    weeklyProgressPercentage: 82,
-    currentFocus: "Next.js 16 App Router Architecture",
-    currentGoal: "Become a Senior Full Stack React Developer",
-    aiConfidence: 96,
-    currentStreak: 14,
+    completionPercentage: 0,
+    weeklyProgressPercentage: 0,
+    currentFocus: "No active focus yet",
+    currentGoal: "No active goal yet",
+    aiConfidence: 0,
+    currentStreak: 0,
     recentActivity: [],
     upcomingDeadlines: [],
   };
@@ -52,7 +52,7 @@ export function DashboardSettings({ overview, onNavigateToActivity }: DashboardS
             <CheckCircle2 className="size-4 text-green-500" />
           </div>
           <div className="text-3xl font-bold font-mono text-foreground">{data.completionPercentage}%</div>
-          <span className="text-[11px] text-green-600 font-medium">↑ 5% above 30-day average</span>
+          <span className="text-[11px] text-muted-foreground font-medium">Based on current scheduled items</span>
         </div>
 
         <div className="p-4 rounded-2xl border bg-card flex flex-col justify-between gap-3">
@@ -61,7 +61,7 @@ export function DashboardSettings({ overview, onNavigateToActivity }: DashboardS
             <Flame className="size-4 text-amber-500" />
           </div>
           <div className="text-3xl font-bold font-mono text-foreground">{data.currentStreak} Days</div>
-          <span className="text-[11px] text-amber-600 font-medium">🔥 Personal best streak</span>
+          <span className="text-[11px] text-muted-foreground font-medium">Active completion streak</span>
         </div>
 
         <div className="p-4 rounded-2xl border bg-card flex flex-col justify-between gap-3">
@@ -70,7 +70,7 @@ export function DashboardSettings({ overview, onNavigateToActivity }: DashboardS
             <Sparkles className="size-4 text-primary" />
           </div>
           <div className="text-3xl font-bold font-mono text-primary">{data.aiConfidence}%</div>
-          <span className="text-[11px] text-muted-foreground">Based on 23 confirmed patterns</span>
+          <span className="text-[11px] text-muted-foreground">Based on real activity signals</span>
         </div>
       </div>
 

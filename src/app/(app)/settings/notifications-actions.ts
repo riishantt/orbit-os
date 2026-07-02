@@ -5,6 +5,20 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { recordEvent } from "@/lib/db/events";
 import webpush from "web-push";
 
+function getMissingVapidColumnsError() {
+  return "Web Push key storage is not migrated yet. Run the VAPID settings migration, or set NEXT_PUBLIC_VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY in the environment.";
+}
+
+function isSchemaCacheColumnError(error: { message?: string; code?: string } | null | undefined) {
+  return Boolean(
+    error &&
+      (error.code === "PGRST204" ||
+        error.message?.toLowerCase().includes("schema cache") ||
+        error.message?.toLowerCase().includes("vapid_public_key") ||
+        error.message?.toLowerCase().includes("vapid_private_key"))
+  );
+}
+
 export async function getOrCreateVapidPublicKey() {
   if (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY) {
     return {
@@ -45,6 +59,10 @@ export async function getOrCreateVapidPublicKey() {
     } as any);
 
   if (updateError) {
+    if (isSchemaCacheColumnError(updateError)) {
+      return { success: false, error: getMissingVapidColumnsError() };
+    }
+
     return { success: false, error: updateError.message };
   }
 
