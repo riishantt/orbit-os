@@ -231,7 +231,7 @@ export function ChatTab() {
       </div>
 
       {/* Input Bar */}
-      <div className="p-3 md:p-4 border-t bg-background/60 flex items-center gap-2">
+      <div className="sticky bottom-0 z-[60] p-3 md:p-4 border-t bg-background flex items-center gap-2 shadow-lg">
         <Button
           type="button"
           variant={isRecording ? "destructive" : "outline"}
