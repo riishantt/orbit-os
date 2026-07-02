@@ -26,6 +26,7 @@ import { MemorySettings } from "@/components/settings/memory-settings";
 import { DashboardSettings } from "@/components/settings/dashboard-settings";
 import { ActivityLogSettings } from "@/components/settings/activity-log-settings";
 import { NotificationsSettings } from "@/components/settings/notifications-settings";
+import { AppearanceSettings } from "@/components/settings/appearance-settings";
 import type { CategoryTreeItem } from "@/app/(app)/tasks/actions";
 import type { SystemStats } from "@/app/(app)/settings/integrations-actions";
 
@@ -52,7 +53,7 @@ const TABS = [
   { id: "memory", label: "AI Memory & Goals", icon: Brain, phase: "Phase 5" },
   { id: "notifications", label: "Notifications", icon: Bell, phase: "Phase 7" },
   { id: "general", label: "General", icon: SettingsIcon, phase: "Phase 2 Stub" },
-  { id: "appearance", label: "Appearance", icon: Palette, phase: "Phase 2 Stub" },
+  { id: "appearance", label: "Appearance", icon: Palette, phase: "" },
   { id: "backup", label: "Backup & Export", icon: HardDriveDownload, phase: "Coming Soon" },
 ];
 
@@ -93,14 +94,16 @@ export function SettingsClient({
                   <Icon className="size-4 shrink-0" />
                   <span>{tab.label}</span>
                 </div>
-                <span
-                  className={cn(
-                    "text-[10px] px-1.5 py-0.2 rounded font-mono hidden lg:inline-block",
-                    isActive ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-muted-foreground"
-                  )}
-                >
-                  {tab.phase}
-                </span>
+                {tab.phase ? (
+                  <span
+                    className={cn(
+                      "text-[10px] px-1.5 py-0.2 rounded font-mono hidden lg:inline-block",
+                      isActive ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-muted-foreground"
+                    )}
+                  >
+                    {tab.phase}
+                  </span>
+                ) : null}
               </button>
             );
           })}
@@ -136,6 +139,7 @@ export function SettingsClient({
             initialSettings={initialSettings}
           />
         )}
+        {activeTab === "appearance" && <AppearanceSettings />}
 
         {activeTab !== "dashboard" &&
           activeTab !== "activity" &&
@@ -145,7 +149,8 @@ export function SettingsClient({
           activeTab !== "ai" &&
           activeTab !== "integrations" &&
           activeTab !== "memory" &&
-          activeTab !== "notifications" && (
+          activeTab !== "notifications" &&
+          activeTab !== "appearance" && (
             <Empty className="py-20 border rounded-xl bg-card/40">
               <div className="flex flex-col items-center text-center gap-2 max-w-sm">
                 <h3 className="font-semibold text-lg text-foreground">

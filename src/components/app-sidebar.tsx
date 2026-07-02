@@ -1,7 +1,9 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTheme } from "next-themes";
 import {
   CalendarCheck,
   ListTodo,
@@ -11,6 +13,9 @@ import {
   Trash2,
   Settings,
   LockKeyhole,
+  Sun,
+  Moon,
+  Monitor,
 } from "lucide-react";
 import {
   Sidebar,
@@ -24,6 +29,12 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 const NAV_ITEMS = [
   { title: "Daily Flow", url: "/", icon: CalendarCheck },
@@ -37,6 +48,12 @@ const NAV_ITEMS = [
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   return (
     <Sidebar collapsible="icon">
@@ -75,6 +92,36 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant="ghost"
+                className="justify-start group-data-[collapsible=icon]:justify-center w-full"
+              />
+            }
+          >
+            <Sun className="dark:hidden" data-icon="inline-start" />
+            <Moon className="hidden dark:block" data-icon="inline-start" />
+            <span className="group-data-[collapsible=icon]:hidden capitalize">
+              Theme{mounted && theme ? `: ${theme}` : ""}
+            </span>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-40">
+            <DropdownMenuItem onClick={() => setTheme("light")}>
+              <Sun className="mr-2 size-4" />
+              <span>Light</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setTheme("dark")}>
+              <Moon className="mr-2 size-4" />
+              <span>Dark</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setTheme("system")}>
+              <Monitor className="mr-2 size-4" />
+              <span>System</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <Button
           variant="ghost"
           className="justify-start group-data-[collapsible=icon]:justify-center"
