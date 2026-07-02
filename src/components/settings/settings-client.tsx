@@ -55,7 +55,7 @@ const TABS: TabItem[] = [
   { id: "activity", label: "Activity Log", icon: History },
   { id: "categories", label: "Categories", icon: FolderTree },
   { id: "security", label: "Security & PIN", icon: Shield },
-  { id: "philosophy", label: "Orbit Philosophy", icon: Sparkles, phase: "Phase 2" },
+  { id: "philosophy", label: "Orbit Philosophy", icon: Sparkles },
   { id: "ai", label: "AI Configuration", icon: Bot },
   { id: "integrations", label: "Integrations & Health", icon: Plug },
   { id: "memory", label: "AI Memory & Goals", icon: Brain },
