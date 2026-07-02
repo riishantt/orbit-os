@@ -25,6 +25,7 @@ import {
   processQuickCapture,
   undoQuickCapture,
 } from "@/app/(app)/ai/actions";
+import { useVoiceInput } from "@/hooks/use-voice-input";
 
 const FILTER_CHIPS = [
   { id: "all", label: "All" },
@@ -42,6 +43,9 @@ export function GlobalCommandPalette() {
   const [results, setResults] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [capturing, setCapturing] = useState(false);
+  const { isRecording, toggleVoice } = useVoiceInput((transcribed) => {
+    setQuery((prev) => (prev ? `${prev} ${transcribed}` : transcribed));
+  });
 
   // Listen for Cmd/Ctrl+K keyboard shortcut
   useEffect(() => {
@@ -147,10 +151,15 @@ export function GlobalCommandPalette() {
                 className="border-0 shadow-none focus-visible:ring-0 px-0 h-9 text-base bg-transparent"
               />
               <Button
+                type="button"
                 size="sm"
-                variant="ghost"
-                className="size-8 p-0 rounded-full text-muted-foreground hover:text-foreground"
-                onClick={() => toast.info("Voice transcription requires microphone access")}
+                variant={isRecording ? "destructive" : "ghost"}
+                className={cn(
+                  "size-8 p-0 rounded-full transition-all",
+                  isRecording ? "animate-pulse ring-2 ring-destructive/50" : "text-muted-foreground hover:text-foreground"
+                )}
+                onClick={toggleVoice}
+                title="Speak command"
               >
                 <Mic className="size-4" />
               </Button>

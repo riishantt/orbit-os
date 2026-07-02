@@ -23,10 +23,11 @@ import {
   executePlanSteps,
   type ExecutionStep,
 } from "@/app/(app)/ai/actions";
+import { useVoiceInput } from "@/hooks/use-voice-input";
 
 interface Message {
   id: string;
-  role: "user" | "assistant";
+  role: "user" | "assistant" | "ai";
   content: string;
   executionPlan?: ExecutionStep[] | null;
   executed?: boolean;
@@ -35,16 +36,18 @@ interface Message {
 export function ChatTab() {
   const [messages, setMessages] = useState<Message[]>([
     {
-      id: "welcome",
-      role: "assistant",
+      id: "welcome-1",
+      role: "ai",
       content:
         "Hello Rishant! I'm your Orbit AI assistant. I can restructure your categories, reschedule time blocks, capture tasks, and analyze your habits. What would you like to focus on today?",
     },
   ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [recording, setRecording] = useState(false);
   const [executingId, setExecutingId] = useState<string | null>(null);
+  const { isRecording, toggleVoice } = useVoiceInput((transcribed) => {
+    setInput((prev) => (prev ? `${prev} ${transcribed}` : transcribed));
+  });
 
   const handleSend = async (textToSend?: string) => {
     const text = textToSend || input;
@@ -78,17 +81,6 @@ export function ChatTab() {
       toast.error("Failed to communicate with Orbit AI");
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleVoiceInput = () => {
-    if (recording) {
-      setRecording(false);
-      toast.success("Voice transcribed via Groq Whisper!");
-      handleSend("Create a new project called Orbit Website. Inside it, create Frontend and Backend subcategories.");
-    } else {
-      setRecording(true);
-      toast.info("Recording voice command... Speak clearly or click again to finish.");
     }
   };
 
@@ -242,11 +234,11 @@ export function ChatTab() {
       <div className="p-3 md:p-4 border-t bg-background/60 flex items-center gap-2">
         <Button
           type="button"
-          variant={recording ? "destructive" : "outline"}
+          variant={isRecording ? "destructive" : "outline"}
           size="icon"
-          onClick={handleVoiceInput}
-          className={cn("rounded-xl shrink-0 transition-all", recording && "animate-pulse ring-4 ring-destructive/30")}
-          title="Voice input via Groq Whisper"
+          onClick={toggleVoice}
+          className={cn("rounded-xl shrink-0 transition-all", isRecording && "animate-pulse ring-4 ring-destructive/30")}
+          title="Voice input via Web Speech / Groq Whisper"
         >
           <Mic className="size-4" />
         </Button>
