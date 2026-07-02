@@ -124,6 +124,7 @@ export async function createTask(input: {
   context?: string | null;
   scheduledDate?: string | null;
   timeBlock?: TimeBlockEnum | null;
+  dueTime?: string | null;
   reminderOffsets?: number[] | null;
 }) {
   const supabase = createSupabaseServerClient();
@@ -182,6 +183,7 @@ export async function createTask(input: {
     task_id: task.id,
     date: scheduledDate,
     time_block: timeBlock,
+    due_time: input.dueTime || null,
     reminder_offsets: reminderOffsets,
   });
 

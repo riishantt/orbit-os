@@ -14,6 +14,16 @@ function formatOffsetLabel(offsetMinutes: number): string {
   return `${offsetMinutes} minutes`;
 }
 
+function getScheduledTimestamp(date: string, timeBlock: string, dueTime: string | null, timeBlockHours: Record<string, number[]>): Date {
+  if (dueTime) {
+    const [hour = "09", minute = "00"] = dueTime.split(":");
+    return new Date(`${date}T${hour.padStart(2, "0")}:${minute.padStart(2, "0")}:00`);
+  }
+
+  const blockStartHour = timeBlockHours[timeBlock]?.[0] ?? 9;
+  return new Date(`${date}T${String(blockStartHour).padStart(2, "0")}:00:00`);
+}
+
 export async function GET(request: Request) {
   const authHeader = request.headers.get("authorization");
   if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
@@ -88,8 +98,7 @@ export async function GET(request: Request) {
         if (i < sentList.length) continue; // Already sent for this index
 
         const offsetMin = sortedOffsets[i];
-        const blockStartHour = timeBlockHours[occ.time_block]?.[0] ?? 9;
-        const startTimestamp = new Date(`${today}T${String(blockStartHour).padStart(2, "0")}:00:00`);
+        const startTimestamp = getScheduledTimestamp(today, occ.time_block, occ.due_time ?? null, timeBlockHours);
         const reminderTimestamp = new Date(startTimestamp.getTime() - offsetMin * 60 * 1000);
 
         if (now.getTime() >= reminderTimestamp.getTime()) {

@@ -244,11 +244,68 @@ export interface ExecutionStep {
   payload: Record<string, any>;
 }
 
+function cleanName(rawName: string) {
+  return rawName
+    .replace(/[.!?]+$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function titleCaseFallback(rawName: string) {
+  const cleaned = cleanName(rawName);
+  return cleaned || "New Category";
+}
+
+function parseCategoryCreationIntent(message: string) {
+  const normalized = message.replace(/\s+/g, " ").trim();
+  const lower = normalized.toLowerCase();
+
+  const subcategoryMatch = normalized.match(
+    /\bcreate\s+(?:a\s+|an\s+|new\s+)?sub(?:-| )?category\s+(.+?)(?:\s+(?:under|inside|in|for)\s+(?:category\s+)?(.+))?$/i
+  );
+
+  if (subcategoryMatch) {
+    return {
+      type: "subcategory" as const,
+      name: titleCaseFallback(subcategoryMatch[1]),
+      parentName: subcategoryMatch[2] ? titleCaseFallback(subcategoryMatch[2]) : null,
+    };
+  }
+
+  const categoryMatch = normalized.match(
+    /\bcreate\s+(?:a\s+|an\s+|new\s+)?(?:category|project)\s+(.+)$/i
+  );
+
+  if (categoryMatch || (lower.includes("new category") && lower.split("new category")[1]?.trim())) {
+    const rawName = categoryMatch?.[1] || lower.split("new category")[1] || "";
+    return {
+      type: "category" as const,
+      name: titleCaseFallback(rawName),
+      parentName: null,
+    };
+  }
+
+  return null;
+}
+
+async function findCategoryByName(supabase: ReturnType<typeof createSupabaseServerClient>, name: string) {
+  const { data } = await supabase
+    .from("categories")
+    .select("id, name")
+    .is("deleted_at", null)
+    .ilike("name", name)
+    .limit(1)
+    .maybeSingle();
+
+  return data;
+}
+
 export async function processAIChatMessage(userMessage: string, history: Array<{ role: string; content: string }>) {
   const supabase = createSupabaseServerClient();
   const { data: settings } = await supabase.from("settings").select("*").maybeSingle();
 
   const lower = userMessage.toLowerCase();
+  const categoryIntent = parseCategoryCreationIntent(userMessage);
 
   // If OpenRouter key is configured, we could call OpenRouter API.
   // For immediate responsiveness and structured reliability, we implement intelligent intent parsing
@@ -271,25 +328,48 @@ export async function processAIChatMessage(userMessage: string, history: Array<{
   }
 
   // Case 2: Structural command ("create project", "move tasks", "rename category")
-  if (lower.includes("create") && (lower.includes("project") || lower.includes("category"))) {
-    return {
-      reply: "I've generated a structural execution plan to set up your new project hierarchy and assign default time blocks.",
-      executionPlan: [
-        {
+  if (categoryIntent) {
+    const steps: ExecutionStep[] = [];
+
+    if (categoryIntent.type === "category") {
+      steps.push({
+        id: "step-1",
+        tier: "structural",
+        actionName: "create_category",
+        description: `Create top-level category "${categoryIntent.name}".`,
+        payload: { name: categoryIntent.name },
+      });
+    } else if (categoryIntent.parentName) {
+      const parent = await findCategoryByName(supabase, categoryIntent.parentName);
+      if (!parent) {
+        steps.push({
           id: "step-1",
           tier: "structural",
           actionName: "create_category",
-          description: "Create top-level category 'Orbit Website' with color theme #3b82f6.",
-          payload: { name: "Orbit Website", color: "#3b82f6" },
-        },
-        {
-          id: "step-2",
-          tier: "structural",
-          actionName: "create_subcategory",
-          description: "Create subcategory 'Frontend Development' inside 'Orbit Website'.",
-          payload: { parent: "Orbit Website", name: "Frontend Development" },
-        },
-      ] as ExecutionStep[],
+          description: `Create parent category "${categoryIntent.parentName}".`,
+          payload: { name: categoryIntent.parentName },
+        });
+      }
+      steps.push({
+        id: "step-2",
+        tier: "structural",
+        actionName: "create_subcategory",
+        description: `Create subcategory "${categoryIntent.name}" under "${categoryIntent.parentName}".`,
+        payload: { name: categoryIntent.name, parentName: categoryIntent.parentName },
+      });
+    } else {
+      steps.push({
+        id: "step-1",
+        tier: "structural",
+        actionName: "create_subcategory",
+        description: `Choose a parent category, then create subcategory "${categoryIntent.name}".`,
+        payload: { name: categoryIntent.name, requiresParentCategory: true },
+      });
+    }
+
+    return {
+      reply: "I prepared the category change. Confirm it and I will apply it to Orbit.",
+      executionPlan: steps,
     };
   }
 
@@ -321,11 +401,89 @@ export async function executePlanSteps(steps: ExecutionStep[]) {
   const supabase = createSupabaseServerClient();
 
   for (const step of steps) {
+    let entityId: string | undefined;
+
+    if (step.actionName === "create_category") {
+      const name = typeof step.payload.name === "string" ? cleanName(step.payload.name) : "";
+      if (!name) throw new Error("Category name is required.");
+
+      const existing = await findCategoryByName(supabase, name);
+      if (existing) {
+        entityId = existing.id;
+      } else {
+        const { data, error } = await supabase
+          .from("categories")
+          .insert({
+            name,
+            color: typeof step.payload.color === "string" ? step.payload.color : null,
+          } as any)
+          .select("id")
+          .single();
+
+        if (error || !data) throw new Error(error?.message || "Failed to create category.");
+        entityId = data.id;
+      }
+    }
+
+    if (step.actionName === "create_subcategory") {
+      if (step.payload.requiresParentCategory) {
+        throw new Error("A parent category is required before creating a subcategory.");
+      }
+
+      const name = typeof step.payload.name === "string" ? cleanName(step.payload.name) : "";
+      const parentName = typeof step.payload.parentName === "string"
+        ? cleanName(step.payload.parentName)
+        : typeof step.payload.parent === "string"
+          ? cleanName(step.payload.parent)
+          : "";
+
+      if (!name || !parentName) throw new Error("Subcategory name and parent category are required.");
+
+      let parent = await findCategoryByName(supabase, parentName);
+      if (!parent) {
+        const { data: createdParent, error: parentError } = await supabase
+          .from("categories")
+          .insert({ name: parentName } as any)
+          .select("id, name")
+          .single();
+
+        if (parentError || !createdParent) throw new Error(parentError?.message || "Failed to create parent category.");
+        parent = createdParent;
+      }
+
+      const { data: existingSub } = await supabase
+        .from("subcategories")
+        .select("id")
+        .eq("category_id", parent.id)
+        .ilike("name", name)
+        .is("deleted_at", null)
+        .limit(1)
+        .maybeSingle();
+
+      if (existingSub) {
+        entityId = existingSub.id;
+      } else {
+        const { data, error } = await supabase
+          .from("subcategories")
+          .insert({
+            name,
+            category_id: parent.id,
+            color: typeof step.payload.color === "string" ? step.payload.color : null,
+          } as any)
+          .select("id")
+          .single();
+
+        if (error || !data) throw new Error(error?.message || "Failed to create subcategory.");
+        entityId = data.id;
+      }
+    }
+
     await recordEvent(supabase, {
       actor: "ai",
       action: `ai.execute_${step.actionName}`,
       summary: `AI executed ${step.tier.toUpperCase()}: ${step.description}`,
-      entityType: "ai_execution",
+      entityType: step.actionName.includes("subcategory") ? "subcategories" : step.actionName.includes("category") ? "categories" : "ai_execution",
+      entityId,
     });
   }
 

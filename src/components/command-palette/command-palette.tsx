@@ -12,6 +12,7 @@ import {
   FileText,
   ArrowRight,
   Sparkles,
+  X,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -22,6 +23,8 @@ import {
   searchEverything,
   processQuickCapture,
   undoQuickCapture,
+  processAIChatMessage,
+  executePlanSteps,
 } from "@/app/(app)/ai/actions";
 import { saveUncategorizedToNotes } from "@/app/(app)/notes/actions";
 import { useVoiceInput } from "@/hooks/use-voice-input";
@@ -79,6 +82,23 @@ export function GlobalCommandPalette() {
     if (!text.trim() || capturing) return;
     setCapturing(true);
     try {
+      const lower = text.toLowerCase();
+      const isSystemCommand =
+        lower.includes("create") &&
+        (lower.includes("category") || lower.includes("project") || lower.includes("subcategory"));
+
+      if (isSystemCommand) {
+        const plan = await processAIChatMessage(text, []);
+        if (plan.executionPlan && plan.executionPlan.every((step) => step.tier === "structural")) {
+          await executePlanSteps(plan.executionPlan);
+          toast.success("Orbit system updated from voice command.");
+          setCaptureOpen(false);
+          setCaptureText("");
+          router.refresh();
+          return;
+        }
+      }
+
       if (isLowConfidenceTask(text)) {
         const res = await saveUncategorizedToNotes(text);
         if (res.success) {
@@ -121,7 +141,7 @@ export function GlobalCommandPalette() {
   };
 
   // Standalone Voice Hook
-  const { isRecording, toggleVoice } = useVoiceInput((transcribed) => {
+  const { isRecording, toggleVoice, cancelRecording } = useVoiceInput((transcribed) => {
     submitCapture(transcribed);
   });
 
@@ -196,7 +216,16 @@ export function GlobalCommandPalette() {
             {isRecording && (
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-destructive text-destructive-foreground text-xs font-semibold shadow-lg animate-in fade-in slide-in-from-right-2">
                 <span className="size-2 rounded-full bg-white animate-ping" />
-                <span>Listening... Tap mic to finish</span>
+                <span>Listening... Tap mic to transcribe</span>
+                <button
+                  type="button"
+                  onClick={cancelRecording}
+                  aria-label="Cancel transcription"
+                  title="Cancel transcription"
+                  className="rounded-full p-0.5 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                >
+                  <X className="size-3.5" />
+                </button>
               </div>
             )}
             {capturing && (
@@ -386,4 +415,3 @@ export function GlobalCommandPalette() {
     </>
   );
 }
-

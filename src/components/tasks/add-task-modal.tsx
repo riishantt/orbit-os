@@ -20,6 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -36,6 +37,9 @@ interface AddTaskModalProps {
   categories: CategoryTreeItem[];
 }
 
+const DUE_HOURS = Array.from({ length: 24 }, (_, hour) => hour.toString().padStart(2, "0"));
+const DUE_MINUTES = Array.from({ length: 12 }, (_, index) => (index * 5).toString().padStart(2, "0"));
+
 export function AddTaskModal({ categories }: AddTaskModalProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -49,6 +53,8 @@ export function AddTaskModal({ categories }: AddTaskModalProps) {
   const [name, setName] = useState("");
   const [scheduledDate, setScheduledDate] = useState<string>(toDateString());
   const [timeBlock, setTimeBlock] = useState<TimeBlockEnum>("morning");
+  const [dueHour, setDueHour] = useState("09");
+  const [dueMinute, setDueMinute] = useState("00");
   const [categoryId, setCategoryId] = useState<string>(categories[0]?.id || "");
   const [subcategoryId, setSubcategoryId] = useState<string>("");
   const [subSubcategoryId, setSubSubcategoryId] = useState<string>("");
@@ -77,6 +83,7 @@ export function AddTaskModal({ categories }: AddTaskModalProps) {
 
     setLoading(true);
     try {
+      const dueTime = scheduledDate ? `${dueHour}:${dueMinute}:00` : null;
       let reminderOffsets: number[] | null | undefined = undefined;
       if (reminderVal === "none") reminderOffsets = null;
       else if (reminderVal !== "default") reminderOffsets = [parseInt(reminderVal, 10)];
@@ -90,6 +97,7 @@ export function AddTaskModal({ categories }: AddTaskModalProps) {
         context: context.trim() || null,
         scheduledDate: scheduledDate || null,
         timeBlock: scheduledDate ? timeBlock : null,
+        dueTime,
         reminderOffsets,
       });
 
@@ -99,8 +107,8 @@ export function AddTaskModal({ categories }: AddTaskModalProps) {
       setReminderVal("default");
       setPriority("low");
       setOpen(false);
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to create task");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to create task");
     } finally {
       setLoading(false);
     }
@@ -179,6 +187,8 @@ export function AddTaskModal({ categories }: AddTaskModalProps) {
                   type="date"
                   value={scheduledDate}
                   onChange={(e) => setScheduledDate(e.target.value)}
+                  name="schedule-date"
+                  autoComplete="off"
                 />
               </Field>
 
@@ -193,15 +203,51 @@ export function AddTaskModal({ categories }: AddTaskModalProps) {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {TIME_BLOCK_ORDER.map((block) => (
-                      <SelectItem key={block} value={block}>
-                        {TIME_BLOCK_ICONS[block]} {TIME_BLOCK_LABELS[block]}
-                      </SelectItem>
-                    ))}
+                    <SelectGroup>
+                      {TIME_BLOCK_ORDER.map((block) => (
+                        <SelectItem key={block} value={block}>
+                          {TIME_BLOCK_ICONS[block]} {TIME_BLOCK_LABELS[block]}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
                   </SelectContent>
                 </Select>
               </Field>
             </div>
+
+            <Field>
+              <FieldLabel>Due Time</FieldLabel>
+              <div className="grid grid-cols-2 gap-3">
+                <Select value={dueHour} onValueChange={(val) => val && setDueHour(val)} disabled={!scheduledDate}>
+                  <SelectTrigger aria-label="Due hour">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {DUE_HOURS.map((hour) => (
+                        <SelectItem key={hour} value={hour}>
+                          {hour}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+                <Select value={dueMinute} onValueChange={(val) => val && setDueMinute(val)} disabled={!scheduledDate}>
+                  <SelectTrigger aria-label="Due minute">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {DUE_MINUTES.map((minute) => (
+                        <SelectItem key={minute} value={minute}>
+                          {minute}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </div>
+            </Field>
 
             {/* 3. Category (3-level Picker) */}
             <Field>
@@ -255,6 +301,7 @@ export function AddTaskModal({ categories }: AddTaskModalProps) {
                     variant="link"
                     size="sm"
                     className="h-auto justify-start p-0 text-xs"
+                    nativeButton={false}
                     render={<Link href="/settings?tab=categories" />}
                   >
                     Manage subcategories in Settings
@@ -365,7 +412,7 @@ export function AddTaskModal({ categories }: AddTaskModalProps) {
               </div>
               <Textarea
                 id="task-context"
-                placeholder="Instructions, links, requirements, notes..."
+                placeholder="Instructions, links, requirements, notes…"
                 rows={3}
                 value={context}
                 onChange={(e) => setContext(e.target.value)}
@@ -378,7 +425,7 @@ export function AddTaskModal({ categories }: AddTaskModalProps) {
               Cancel
             </Button>
             <Button type="submit" disabled={loading}>
-              {loading ? "Saving..." : "Save Task"}
+              {loading ? "Saving…" : "Save Task"}
             </Button>
           </DialogFooter>
         </form>

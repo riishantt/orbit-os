@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import {
   Send,
   Mic,
+  X,
   Bot,
   User,
   Sparkles,
@@ -45,7 +46,7 @@ export function ChatTab() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [executingId, setExecutingId] = useState<string | null>(null);
-  const { isRecording, toggleVoice } = useVoiceInput((transcribed) => {
+  const { isRecording, toggleVoice, cancelRecording } = useVoiceInput((transcribed) => {
     setInput((prev) => (prev ? `${prev} ${transcribed}` : transcribed));
   });
 
@@ -232,6 +233,19 @@ export function ChatTab() {
 
       {/* Input Bar */}
       <div className="sticky bottom-0 z-[60] p-3 md:p-4 border-t bg-background flex items-center gap-2 shadow-lg">
+        {isRecording && (
+          <Button
+            type="button"
+            variant="destructive"
+            size="icon"
+            onClick={cancelRecording}
+            aria-label="Cancel transcription"
+            title="Cancel transcription"
+            className="rounded-xl shrink-0"
+          >
+            <X className="size-4" />
+          </Button>
+        )}
         <Button
           type="button"
           variant={isRecording ? "destructive" : "outline"}

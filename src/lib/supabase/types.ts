@@ -192,6 +192,7 @@ export interface Database {
           task_id: string;
           date: string;
           time_block: TimeBlockEnum;
+          due_time: string | null;
           completed_at: string | null;
           reminder_offsets: number[] | null;
           reminder_sent_at: string[];
@@ -203,6 +204,7 @@ export interface Database {
           task_id: string;
           date: string;
           time_block: TimeBlockEnum;
+          due_time?: string | null;
           completed_at?: string | null;
           reminder_offsets?: number[] | null;
           reminder_sent_at?: string[];
