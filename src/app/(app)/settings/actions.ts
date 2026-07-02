@@ -103,3 +103,22 @@ export async function deleteCategoryItem(table: "categories" | "subcategories" |
   revalidatePath("/settings");
   revalidatePath("/tasks");
 }
+
+export async function resetWholeProjectToCleanSlate() {
+  const supabase = createSupabaseServerClient();
+
+  // Wipe all user data across all tables
+  await supabase.from("task_occurrences").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+  await supabase.from("tasks").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+  await supabase.from("habit_occurrences").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+  await supabase.from("habits").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+  await supabase.from("goal_links").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+  await supabase.from("goals").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+  await supabase.from("memories").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+  await supabase.from("trash_index").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+  await supabase.from("ai_execution_logs").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+  await supabase.from("activity_log").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+
+  revalidatePath("/", "layout");
+  return { success: true };
+}

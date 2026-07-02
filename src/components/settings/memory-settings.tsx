@@ -33,6 +33,7 @@ import {
   toggleMemoryFlag,
   deleteMemory,
   createGoal,
+  deleteGoal,
 } from "@/app/(app)/settings/memory-actions";
 
 interface MemorySettingsProps {
@@ -105,6 +106,12 @@ export function MemorySettings({ initialMemories, initialGoals }: MemorySettings
     }
   };
 
+  const handleDeleteGoal = async (id: string) => {
+    setGoals((prev) => prev.filter((g) => g.id !== id));
+    toast.success("Goal deleted to Trash repository");
+    await deleteGoal(id);
+  };
+
   const categories = [
     { id: "personal_profile", label: "Personal Profile", icon: User, desc: "Explicit identity & preferences" },
     { id: "behavioral", label: "Behavioral Memory", icon: Activity, desc: "Auto-learned habits & timing patterns" },
@@ -167,12 +174,23 @@ export function MemorySettings({ initialMemories, initialGoals }: MemorySettings
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
           {goals.map((g) => (
-            <div key={g.id} className="p-4 rounded-xl border bg-background/60 flex flex-col gap-2">
-              <div className="flex items-center justify-between font-semibold text-sm">
+            <div key={g.id} className="p-4 rounded-xl border bg-background/60 flex flex-col gap-2 relative group">
+              <div className="flex items-center justify-between font-semibold text-sm pr-6">
                 <span>{g.name}</span>
-                <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 font-bold">
-                  {g.status}
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 font-bold">
+                    {g.status}
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-6 text-muted-foreground hover:text-destructive shrink-0"
+                    onClick={() => handleDeleteGoal(g.id)}
+                    title="Delete Goal"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                </div>
               </div>
               {g.description && <p className="text-xs text-muted-foreground">{g.description}</p>}
               {g.goal_links && g.goal_links.length > 0 && (

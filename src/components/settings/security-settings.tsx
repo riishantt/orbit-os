@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { ShieldAlert, Lock, Trash2 } from "lucide-react";
+import { ShieldAlert, Lock, Trash2, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -14,6 +14,8 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { FieldGroup, Field, FieldLabel } from "@/components/ui/field";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { resetWholeProjectToCleanSlate } from "@/app/(app)/settings/actions";
 
 export function SecuritySettings() {
   const [currentPin, setCurrentPin] = useState("");
@@ -53,6 +55,22 @@ export function SecuritySettings() {
       toast.error(err?.message || "Failed to change PIN");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+  const [resetting, setResetting] = useState(false);
+
+  const handleResetProject = async () => {
+    setResetting(true);
+    try {
+      await resetWholeProjectToCleanSlate();
+      toast.success("Project reset to Clean Slate! All tasks, habits, goals, and memories cleared.");
+      setResetConfirmOpen(false);
+    } catch {
+      toast.error("Failed to reset project");
+    } finally {
+      setResetting(false);
     }
   };
 
@@ -170,6 +188,49 @@ export function SecuritySettings() {
           </Select>
         </div>
       </div>
+
+      {/* Danger Zone: Clean Slate Reset */}
+      <div className="border border-destructive/30 rounded-2xl p-6 bg-destructive/5 flex flex-col gap-4 mt-4">
+        <div className="flex items-center gap-2 text-destructive font-semibold">
+          <AlertTriangle className="size-5" />
+          <span>Danger Zone: Factory Reset</span>
+        </div>
+        <p className="text-xs text-muted-foreground leading-relaxed">
+          Need to start over? This action will permanently wipe out all your tasks, habits, occurrences, goals, AI memories, and activity telemetry, leaving you with a clean, blank slate.
+        </p>
+        <div>
+          <Button
+            type="button"
+            variant="destructive"
+            size="sm"
+            onClick={() => setResetConfirmOpen(true)}
+          >
+            Reset Project to Clean Slate
+          </Button>
+        </div>
+      </div>
+
+      {/* Confirmation Modal */}
+      <Dialog open={resetConfirmOpen} onOpenChange={setResetConfirmOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <AlertTriangle className="size-5" /> Confirm Clean Slate Reset
+            </DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground py-2">
+            Are you absolutely sure? This will delete all tasks, habits, goals, and AI memory items across the entire project immediately. This action cannot be undone.
+          </p>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setResetConfirmOpen(false)} disabled={resetting}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={handleResetProject} disabled={resetting}>
+              {resetting ? "Resetting..." : "Yes, Wipe Everything"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

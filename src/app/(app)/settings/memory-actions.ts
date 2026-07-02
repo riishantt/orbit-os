@@ -192,3 +192,20 @@ export async function createGoal(name: string, description: string, targetDate: 
   revalidatePath("/settings");
   return { success: true, goal: data };
 }
+
+// Delete Goal
+export async function deleteGoal(id: string) {
+  if (id.startsWith("goal-")) return { success: true };
+  const supabase = createSupabaseServerClient();
+
+  await softDeleteEntity(supabase, {
+    table: "goals",
+    id,
+    nameSnapshot: `Goal entry ${id}`,
+    deletedBy: "user",
+    reason: "User manually deleted goal",
+  });
+
+  revalidatePath("/settings");
+  return { success: true };
+}
