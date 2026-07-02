@@ -56,7 +56,7 @@ export function TaskKanbanView({ categories, tasks }: TaskKanbanViewProps) {
             key={cat.id}
             onDragOver={handleDragOver}
             onDrop={(e) => handleDrop(e, cat.id)}
-            className="flex flex-col gap-3 rounded-xl border border-border/60 bg-muted/30 p-3 min-w-[280px]"
+            className="flex flex-col gap-3 rounded-xl border border-border/60 bg-muted/30 p-3 min-w-0 sm:min-w-[280px]"
           >
             <div
               className="flex items-center justify-between pb-2 border-b border-border/50 font-semibold text-sm"

@@ -21,16 +21,18 @@ export default async function SettingsPage() {
   ]);
 
   return (
-    <SettingsClient
-      categoryTree={categoryTree}
-      initialSettings={integrationsData.settings}
-      initialStats={integrationsData.stats}
-      initialErrors={integrationsData.recentErrors}
-      initialMemories={memories}
-      initialGoals={goals}
-      initialEvents={events}
-      initialOverview={overview}
-      initialSubscriptions={subscriptions}
-    />
+    <div className="w-full max-w-full overflow-x-hidden">
+      <SettingsClient
+        categoryTree={categoryTree}
+        initialSettings={integrationsData.settings}
+        initialStats={integrationsData.stats}
+        initialErrors={integrationsData.recentErrors}
+        initialMemories={memories}
+        initialGoals={goals}
+        initialEvents={events}
+        initialOverview={overview}
+        initialSubscriptions={subscriptions}
+      />
+    </div>
   );
 }

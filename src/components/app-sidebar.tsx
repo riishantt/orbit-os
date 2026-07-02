@@ -59,7 +59,7 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader>
+      <SidebarHeader className="pt-[max(0.5rem,env(safe-area-inset-top))] md:pt-2">
         <div className="flex items-center gap-2 px-2 py-1.5">
           <div className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground font-semibold">
             O
@@ -82,6 +82,7 @@ export function AppSidebar() {
                       render={<Link href={item.url} />}
                       isActive={isActive}
                       tooltip={item.title}
+                      className="min-h-11 md:min-h-8"
                     >
                       <item.icon data-icon="inline-start" />
                       <span>{item.title}</span>
@@ -93,7 +94,7 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter>
+      <SidebarFooter className="pb-[max(0.5rem,env(safe-area-inset-bottom))] md:pb-2">
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
@@ -126,7 +127,7 @@ export function AppSidebar() {
         </DropdownMenu>
         <Button
           variant="ghost"
-          className="justify-start group-data-[collapsible=icon]:justify-center"
+          className="min-h-11 md:min-h-8 justify-start group-data-[collapsible=icon]:justify-center"
           onClick={() => {
             fetch("/api/auth/lock", { method: "POST" }).then(() => {
               window.location.href = "/unlock";
