@@ -40,6 +40,13 @@ export function CategoriesSettings({ initialTree }: CategoriesSettingsProps) {
   const [color, setColor] = useState(CURATED_COLORS[0].value);
   const [loading, setLoading] = useState(false);
 
+  const [deleteConfirm, setDeleteConfirm] = useState<{
+    open: boolean;
+    level: "cat" | "sub" | "subsub";
+    id: string;
+    itemName: string;
+  } | null>(null);
+
   const openCreateModal = (level: "cat" | "sub" | "subsub", parentId: string | null = null) => {
     setModalMode({ action: "create", level, parentId });
     setName("");
@@ -80,7 +87,14 @@ export function CategoriesSettings({ initialTree }: CategoriesSettingsProps) {
     }
   };
 
-  const handleDelete = async (level: "cat" | "sub" | "subsub", id: string, itemName: string) => {
+  const confirmDelete = (level: "cat" | "sub" | "subsub", id: string, itemName: string) => {
+    setDeleteConfirm({ open: true, level, id, itemName });
+  };
+
+  const executeDelete = async () => {
+    if (!deleteConfirm) return;
+    setLoading(true);
+    const { level, id, itemName } = deleteConfirm;
     const tableMap: Record<string, any> = {
       cat: "categories",
       sub: "subcategories",
@@ -91,6 +105,9 @@ export function CategoriesSettings({ initialTree }: CategoriesSettingsProps) {
       toast.success(`Deleted "${itemName}"`);
     } catch (err) {
       toast.error("Failed to delete item");
+    } finally {
+      setLoading(false);
+      setDeleteConfirm(null);
     }
   };
 
@@ -131,7 +148,7 @@ export function CategoriesSettings({ initialTree }: CategoriesSettingsProps) {
                   <Button variant="ghost" size="icon" className="size-7" onClick={() => openEditModal("cat", cat.id, cat.name, cat.color)}>
                     <Edit className="size-3.5 text-muted-foreground" />
                   </Button>
-                  <Button variant="ghost" size="icon" className="size-7 text-destructive hover:text-destructive" onClick={() => handleDelete("cat", cat.id, cat.name)}>
+                  <Button variant="ghost" size="icon" className="size-7 text-destructive hover:text-destructive" onClick={() => confirmDelete("cat", cat.id, cat.name)}>
                     <Trash2 className="size-3.5" />
                   </Button>
                 </div>
@@ -154,7 +171,7 @@ export function CategoriesSettings({ initialTree }: CategoriesSettingsProps) {
                         <Button variant="ghost" size="icon" className="size-6" onClick={() => openEditModal("sub", sub.id, sub.name, sub.color)}>
                           <Edit className="size-3 text-muted-foreground" />
                         </Button>
-                        <Button variant="ghost" size="icon" className="size-6 text-destructive hover:text-destructive" onClick={() => handleDelete("sub", sub.id, sub.name)}>
+                        <Button variant="ghost" size="icon" className="size-6 text-destructive hover:text-destructive" onClick={() => confirmDelete("sub", sub.id, sub.name)}>
                           <Trash2 className="size-3" />
                         </Button>
                       </div>
@@ -171,7 +188,7 @@ export function CategoriesSettings({ initialTree }: CategoriesSettingsProps) {
                             <Button variant="ghost" size="icon" className="size-5" onClick={() => openEditModal("subsub", subsub.id, subsub.name, subsub.color)}>
                               <Edit className="size-2.5 text-muted-foreground" />
                             </Button>
-                            <Button variant="ghost" size="icon" className="size-5 text-destructive hover:text-destructive" onClick={() => handleDelete("subsub", subsub.id, subsub.name)}>
+                            <Button variant="ghost" size="icon" className="size-5 text-destructive hover:text-destructive" onClick={() => confirmDelete("subsub", subsub.id, subsub.name)}>
                               <Trash2 className="size-2.5" />
                             </Button>
                           </div>
@@ -227,6 +244,27 @@ export function CategoriesSettings({ initialTree }: CategoriesSettingsProps) {
               <Button type="submit" disabled={loading}>{loading ? "Saving..." : "Save"}</Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={deleteConfirm?.open} onOpenChange={(open) => !open && setDeleteConfirm(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Confirm Deletion</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            Are you sure you want to delete the {deleteConfirm?.level === "cat" ? "category" : deleteConfirm?.level === "sub" ? "subcategory" : "sub-subcategory"} &quot;{deleteConfirm?.itemName}&quot;?
+            <br />
+            This action will soft-delete the item and its children.
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteConfirm(null)} disabled={loading}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={executeDelete} disabled={loading}>
+              {loading ? "Deleting..." : "Delete"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

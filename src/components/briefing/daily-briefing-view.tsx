@@ -101,7 +101,7 @@ export function DailyBriefingView({ initialBriefing, onOpenEod }: DailyBriefingV
             <span>Today&apos;s Top Priorities</span>
           </h4>
           <span className="text-xs font-mono text-primary font-semibold">
-            Est. Total Focus: {briefing.totalFocusMinutes || 145} mins
+            Est. Total Focus: {briefing.totalFocusMinutes || 0} mins
           </span>
         </div>
         <div className="flex flex-col gap-2">

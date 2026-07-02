@@ -97,3 +97,25 @@ export async function getOrGenerateWeeklyReview() {
 
   return data;
 }
+
+// Fetch real stats for today for the EOD Review Modal
+export async function getTodayStats() {
+  const today = new Date().toISOString().split("T")[0];
+  const supabase = createSupabaseServerClient();
+
+  const [tasksRes, habitsRes] = await Promise.all([
+    supabase.from("task_occurrences").select("completed_at").eq("date", today).is("deleted_at", null),
+    supabase.from("habit_occurrences").select("completed_at").eq("date", today).is("deleted_at", null),
+  ]);
+
+  const tasks = tasksRes.data || [];
+  const habits = habitsRes.data || [];
+
+  return {
+    tasksCompleted: tasks.filter(t => t.completed_at).length,
+    tasksTotal: tasks.length,
+    habitsCompleted: habits.filter(h => h.completed_at).length,
+    habitsTotal: habits.length,
+    focusTime: tasks.filter(t => t.completed_at).length * 25, // estimate 25m per task
+  };
+}

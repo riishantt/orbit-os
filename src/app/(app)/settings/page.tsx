@@ -15,28 +15,25 @@ export default async function SettingsPage({
   searchParams?: Promise<{ tab?: string }>;
 }) {
   const resolvedSearchParams = await searchParams;
-  const [categoryTree, integrationsData, memories, goals, events, overview, subscriptions] = await Promise.all([
-    getCategoryTree(),
-    getIntegrationsData(),
-    getMemories(),
-    getGoals(),
-    getEvents(50),
-    getDashboardOverviewData(),
-    getNotificationSubscriptions(),
-  ]);
+  
+  const categoryTreePromise = getCategoryTree();
+  const integrationsDataPromise = getIntegrationsData();
+  const memoriesPromise = getMemories();
+  const goalsPromise = getGoals();
+  const eventsPromise = getEvents(50);
+  const overviewPromise = getDashboardOverviewData();
+  const subscriptionsPromise = getNotificationSubscriptions();
 
   return (
     <div className="w-full max-w-full overflow-x-hidden">
       <SettingsClient
-        categoryTree={categoryTree}
-        initialSettings={integrationsData.settings}
-        initialStats={integrationsData.stats}
-        initialErrors={integrationsData.recentErrors}
-        initialMemories={memories}
-        initialGoals={goals}
-        initialEvents={events}
-        initialOverview={overview}
-        initialSubscriptions={subscriptions}
+        categoryTreePromise={categoryTreePromise}
+        integrationsDataPromise={integrationsDataPromise}
+        memoriesPromise={memoriesPromise}
+        goalsPromise={goalsPromise}
+        eventsPromise={eventsPromise}
+        overviewPromise={overviewPromise}
+        subscriptionsPromise={subscriptionsPromise}
         initialTab={resolvedSearchParams?.tab}
       />
     </div>

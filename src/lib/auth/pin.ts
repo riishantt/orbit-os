@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "crypto";
 
 const SESSION_COOKIE_NAME = "orbit_session";
-const PIN_PATTERN = /^\d{4,8}$/;
+const PIN_PATTERN = /^.{4,64}$/;
 
 function getSessionSecret() {
   const secret = process.env.PIN_SESSION_SECRET;

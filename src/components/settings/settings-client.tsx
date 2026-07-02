@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, Suspense, use } from "react";
 import {
   FolderTree,
   Shield,
@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   History,
   HardDriveDownload,
+  Loader2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Empty } from "@/components/ui/empty";
@@ -32,15 +33,13 @@ import type { CategoryTreeItem } from "@/app/(app)/tasks/actions";
 import type { SystemStats } from "@/app/(app)/settings/integrations-actions";
 
 interface SettingsClientProps {
-  categoryTree: CategoryTreeItem[];
-  initialSettings: Record<string, any>;
-  initialStats: SystemStats;
-  initialErrors: any[];
-  initialMemories: any[];
-  initialGoals: any[];
-  initialEvents: any[];
-  initialOverview: any;
-  initialSubscriptions: any[];
+  categoryTreePromise: Promise<CategoryTreeItem[]>;
+  integrationsDataPromise: Promise<{ settings: any; stats: SystemStats; recentErrors: any[] }>;
+  memoriesPromise: Promise<any[]>;
+  goalsPromise: Promise<any[]>;
+  eventsPromise: Promise<any[]>;
+  overviewPromise: Promise<any>;
+  subscriptionsPromise: Promise<any[]>;
   initialTab?: string;
 }
 
@@ -66,16 +65,65 @@ const TABS: TabItem[] = [
   { id: "backup", label: "Backup & Export", icon: HardDriveDownload, phase: "Coming Soon" },
 ];
 
+function TabFallback() {
+  return (
+    <div className="flex justify-center items-center py-20 text-muted-foreground">
+      <Loader2 className="size-6 animate-spin" />
+    </div>
+  );
+}
+
+function DashboardTabWrapper({ overviewPromise, onNavigateToActivity }: { overviewPromise: Promise<any>; onNavigateToActivity: () => void }) {
+  const overview = use(overviewPromise);
+  return <DashboardSettings overview={overview} onNavigateToActivity={onNavigateToActivity} />;
+}
+
+function ActivityLogTabWrapper({ eventsPromise }: { eventsPromise: Promise<any[]> }) {
+  const events = use(eventsPromise);
+  return <ActivityLogSettings initialEvents={events} />;
+}
+
+function CategoriesTabWrapper({ categoryTreePromise }: { categoryTreePromise: Promise<CategoryTreeItem[]> }) {
+  const tree = use(categoryTreePromise);
+  return <CategoriesSettings initialTree={tree} />;
+}
+
+function AITabWrapper({ integrationsDataPromise }: { integrationsDataPromise: Promise<{ settings: any }> }) {
+  const data = use(integrationsDataPromise);
+  return <AISettings initialSettings={data.settings} />;
+}
+
+function IntegrationsTabWrapper({ integrationsDataPromise }: { integrationsDataPromise: Promise<{ settings: any; stats: SystemStats; recentErrors: any[] }> }) {
+  const data = use(integrationsDataPromise);
+  return (
+    <IntegrationsSettings
+      initialSettings={data.settings}
+      initialStats={data.stats}
+      initialErrors={data.recentErrors}
+    />
+  );
+}
+
+function MemoryTabWrapper({ memoriesPromise, goalsPromise }: { memoriesPromise: Promise<any[]>; goalsPromise: Promise<any[]> }) {
+  const memories = use(memoriesPromise);
+  const goals = use(goalsPromise);
+  return <MemorySettings initialMemories={memories} initialGoals={goals} />;
+}
+
+function NotificationsTabWrapper({ subscriptionsPromise, integrationsDataPromise }: { subscriptionsPromise: Promise<any[]>; integrationsDataPromise: Promise<{ settings: any }> }) {
+  const subs = use(subscriptionsPromise);
+  const data = use(integrationsDataPromise);
+  return <NotificationsSettings initialSubscriptions={subs} initialSettings={data.settings} />;
+}
+
 export function SettingsClient({
-  categoryTree,
-  initialSettings,
-  initialStats,
-  initialErrors,
-  initialMemories,
-  initialGoals,
-  initialEvents,
-  initialOverview,
-  initialSubscriptions,
+  categoryTreePromise,
+  integrationsDataPromise,
+  memoriesPromise,
+  goalsPromise,
+  eventsPromise,
+  overviewPromise,
+  subscriptionsPromise,
   initialTab,
 }: SettingsClientProps) {
   const initialActiveTab = TABS.some((tab) => tab.id === initialTab)
@@ -85,7 +133,6 @@ export function SettingsClient({
 
   return (
     <div className="flex flex-col md:flex-row gap-8 p-4 md:p-6 max-w-7xl mx-auto">
-      {/* Sidebar Navigation */}
       <aside className="w-full md:w-64 shrink-0 flex flex-col gap-1 border-b md:border-b-0 md:border-r pr-0 md:pr-4 pb-4 md:pb-0 overflow-x-auto">
         <h2 className="text-xl font-bold px-3 pb-2 text-foreground">Settings</h2>
         <nav className="flex md:flex-col gap-1">
@@ -123,66 +170,59 @@ export function SettingsClient({
         </nav>
       </aside>
 
-      {/* Main Content Area */}
       <main className="flex-1 min-w-0">
-        {activeTab === "dashboard" && (
-          <DashboardSettings
-            overview={initialOverview}
-            onNavigateToActivity={() => setActiveTab("activity")}
-          />
-        )}
-        {activeTab === "activity" && <ActivityLogSettings initialEvents={initialEvents} />}
-        {activeTab === "categories" && <CategoriesSettings initialTree={categoryTree} />}
-        {activeTab === "security" && <SecuritySettings />}
-        {activeTab === "philosophy" && <OrbitPhilosophy />}
-        {activeTab === "ai" && <AISettings initialSettings={initialSettings} />}
-        {activeTab === "integrations" && (
-          <IntegrationsSettings
-            initialSettings={initialSettings}
-            initialStats={initialStats}
-            initialErrors={initialErrors}
-          />
-        )}
-        {activeTab === "memory" && (
-          <MemorySettings initialMemories={initialMemories} initialGoals={initialGoals} />
-        )}
-        {activeTab === "notifications" && (
-          <NotificationsSettings
-            initialSubscriptions={initialSubscriptions}
-            initialSettings={initialSettings}
-          />
-        )}
-        {activeTab === "appearance" && <AppearanceSettings />}
-        {activeTab === "general" && (
-          <GeneralSettings onNavigateToSecurity={() => setActiveTab("security")} />
-        )}
-
-        {activeTab !== "dashboard" &&
-          activeTab !== "activity" &&
-          activeTab !== "categories" &&
-          activeTab !== "security" &&
-          activeTab !== "philosophy" &&
-          activeTab !== "ai" &&
-          activeTab !== "integrations" &&
-          activeTab !== "memory" &&
-          activeTab !== "notifications" &&
-          activeTab !== "appearance" &&
-          activeTab !== "general" && (
-            <Empty className="py-20 border rounded-xl bg-card/40">
-              <div className="flex flex-col items-center text-center gap-2 max-w-sm">
-                <h3 className="font-semibold text-lg text-foreground">
-                  {TABS.find((t) => t.id === activeTab)?.label}
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  This configuration section will be fully unlocked in{" "}
-                  <span className="font-semibold text-foreground">
-                    {TABS.find((t) => t.id === activeTab)?.phase}
-                  </span>
-                  .
-                </p>
-              </div>
-            </Empty>
+        <Suspense fallback={<TabFallback />}>
+          {activeTab === "dashboard" && (
+            <DashboardTabWrapper
+              overviewPromise={overviewPromise}
+              onNavigateToActivity={() => setActiveTab("activity")}
+            />
           )}
+          {activeTab === "activity" && <ActivityLogTabWrapper eventsPromise={eventsPromise} />}
+          {activeTab === "categories" && <CategoriesTabWrapper categoryTreePromise={categoryTreePromise} />}
+          {activeTab === "security" && <SecuritySettings />}
+          {activeTab === "philosophy" && <OrbitPhilosophy />}
+          {activeTab === "ai" && <AITabWrapper integrationsDataPromise={integrationsDataPromise} />}
+          {activeTab === "integrations" && <IntegrationsTabWrapper integrationsDataPromise={integrationsDataPromise} />}
+          {activeTab === "memory" && <MemoryTabWrapper memoriesPromise={memoriesPromise} goalsPromise={goalsPromise} />}
+          {activeTab === "notifications" && (
+            <NotificationsTabWrapper
+              subscriptionsPromise={subscriptionsPromise}
+              integrationsDataPromise={integrationsDataPromise}
+            />
+          )}
+          {activeTab === "appearance" && <AppearanceSettings />}
+          {activeTab === "general" && (
+            <GeneralSettings onNavigateToSecurity={() => setActiveTab("security")} />
+          )}
+
+          {activeTab !== "dashboard" &&
+            activeTab !== "activity" &&
+            activeTab !== "categories" &&
+            activeTab !== "security" &&
+            activeTab !== "philosophy" &&
+            activeTab !== "ai" &&
+            activeTab !== "integrations" &&
+            activeTab !== "memory" &&
+            activeTab !== "notifications" &&
+            activeTab !== "appearance" &&
+            activeTab !== "general" && (
+              <Empty className="py-20 border rounded-xl bg-card/40">
+                <div className="flex flex-col items-center text-center gap-2 max-w-sm">
+                  <h3 className="font-semibold text-lg text-foreground">
+                    {TABS.find((t) => t.id === activeTab)?.label}
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    This configuration section will be fully unlocked in{" "}
+                    <span className="font-semibold text-foreground">
+                      {TABS.find((t) => t.id === activeTab)?.phase}
+                    </span>
+                    .
+                  </p>
+                </div>
+              </Empty>
+            )}
+        </Suspense>
       </main>
     </div>
   );

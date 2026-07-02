@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
-import { submitEodReview } from "@/app/(app)/briefing/actions";
+import { submitEodReview, getTodayStats } from "@/app/(app)/briefing/actions";
 
 interface EodReviewModalProps {
   open: boolean;
@@ -30,8 +30,15 @@ export function EodReviewModal({ open, onOpenChange }: EodReviewModalProps) {
   const [achievement, setAchievement] = useState("");
   const [memoryNote, setMemoryNote] = useState("");
   const [realism, setRealism] = useState("Yes");
-  const [unitReached, setUnitReached] = useState(14);
   const [loading, setLoading] = useState(false);
+  const [stats, setStats] = useState({ tasksCompleted: 0, tasksTotal: 0, habitsCompleted: 0, habitsTotal: 0, focusTime: 0 });
+
+  // Fetch real stats when opened
+  useState(() => {
+    if (open) {
+      getTodayStats().then(setStats);
+    }
+  });
 
   const toggleFactor = (factor: string) => {
     setFactors((prev) =>
@@ -50,7 +57,6 @@ export function EodReviewModal({ open, onOpenChange }: EodReviewModalProps) {
         biggestAchievement: achievement,
         memoryNote,
         scheduleRealism: realism,
-        courseUnitReached: unitReached,
       });
 
       if (res.success) {
@@ -82,15 +88,15 @@ export function EodReviewModal({ open, onOpenChange }: EodReviewModalProps) {
           <div className="grid grid-cols-3 gap-2 p-3.5 rounded-xl bg-muted/60 text-center">
             <div>
               <span className="text-[10px] uppercase text-muted-foreground font-semibold">Tasks Done</span>
-              <div className="text-base font-bold font-mono">18 / 20</div>
+              <div className="text-base font-bold font-mono">{stats.tasksCompleted} / {stats.tasksTotal}</div>
             </div>
             <div>
               <span className="text-[10px] uppercase text-muted-foreground font-semibold">Habits</span>
-              <div className="text-base font-bold font-mono">5 / 6</div>
+              <div className="text-base font-bold font-mono">{stats.habitsCompleted} / {stats.habitsTotal}</div>
             </div>
             <div>
               <span className="text-[10px] uppercase text-muted-foreground font-semibold">Focus Time</span>
-              <div className="text-base font-bold font-mono">145m</div>
+              <div className="text-base font-bold font-mono">{stats.focusTime}m</div>
             </div>
           </div>
 
@@ -141,27 +147,6 @@ export function EodReviewModal({ open, onOpenChange }: EodReviewModalProps) {
             </div>
           </Field>
 
-          {/* Learning Progress Slider/Input */}
-          <Field>
-            <FieldLabel className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <GraduationCap className="size-4 text-primary" />
-                <span>Learning Course Check-in</span>
-              </span>
-              <span className="text-xs font-mono text-primary font-bold">Unit {unitReached} / 24</span>
-            </FieldLabel>
-            <p className="text-[11px] text-muted-foreground">
-              Which unit of &quot;Full Stack Next.js Architecture&quot; did you actually complete today?
-            </p>
-            <input
-              type="range"
-              min={1}
-              max={24}
-              value={unitReached}
-              onChange={(e) => setUnitReached(parseInt(e.target.value))}
-              className="w-full accent-primary mt-2"
-            />
-          </Field>
 
           {/* Biggest achievement */}
           <Field>

@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
 
   if (typeof newPin !== "string" || !isValidPinFormat(newPin)) {
     return NextResponse.json(
-      { error: "PIN must be 4-8 digits." },
+      { error: "PIN must be at least 4 characters long." },
       { status: 400 }
     );
   }
