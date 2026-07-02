@@ -30,8 +30,8 @@ interface AISettingsProps {
 
 export function AISettings({ initialSettings }: AISettingsProps) {
   const [modelId, setModelId] = useState<string>(initialSettings.openrouter_model_id || "nvidia/nemotron-3-ultra-550b-a55b:free");
-  const [openRouterKey, setOpenRouterKey] = useState<string>(initialSettings.openrouter_api_key || "REDACTED");
-  const [groqKey, setGroqKey] = useState<string>(initialSettings.groq_api_key || "REDACTED");
+  const [openRouterKey, setOpenRouterKey] = useState<string>(initialSettings.openrouter_api_key || "");
+  const [groqKey, setGroqKey] = useState<string>(initialSettings.groq_api_key || "");
   const [briefingStyle, setBriefingStyle] = useState<string>(initialSettings.briefing_style || "standard");
   const [reminderOffset, setReminderOffset] = useState<string>(String(initialSettings.default_reminder_offset || "15"));
   const [loading, setLoading] = useState(false);

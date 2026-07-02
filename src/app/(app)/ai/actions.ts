@@ -569,6 +569,7 @@ CATEGORIES: ${cats.map((c) => c.name).join(", ") || "None yet"}`;
 
 async function callOpenRouterChat(
   apiKey: string,
+  model: string,
   context: string,
   history: Array<{ role: string; content: string }>,
   userMessage: string
@@ -594,7 +595,7 @@ ${context}`;
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: "anthropic/claude-3.5-haiku",
+      model,
       messages,
       temperature: 0.4,
       max_tokens: 500,
@@ -690,6 +691,7 @@ export async function processAIChatMessage(userMessage: string, history: Array<{
   // by a real LLM call grounded in the user's actual current data.
   const context = await buildAssistantContext(supabase);
   const apiKey = settings?.openrouter_api_key;
+  const model = settings?.openrouter_model_id || "nvidia/nemotron-3-ultra-550b-a55b:free";
 
   if (!apiKey) {
     return {
@@ -701,7 +703,7 @@ export async function processAIChatMessage(userMessage: string, history: Array<{
   }
 
   try {
-    const reply = await callOpenRouterChat(apiKey, context, history, userMessage);
+    const reply = await callOpenRouterChat(apiKey, model, context, history, userMessage);
     return { reply, executionPlan: null };
   } catch (err) {
     return {
