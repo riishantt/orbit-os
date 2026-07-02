@@ -106,18 +106,56 @@ export async function deleteCategoryItem(table: "categories" | "subcategories" |
 
 export async function resetWholeProjectToCleanSlate() {
   const supabase = createSupabaseServerClient();
+  const impossibleUuid = "00000000-0000-0000-0000-000000000000";
 
-  // Wipe all user data across all tables
-  await supabase.from("task_occurrences").delete().neq("id", "00000000-0000-0000-0000-000000000000");
-  await supabase.from("tasks").delete().neq("id", "00000000-0000-0000-0000-000000000000");
-  await supabase.from("habit_occurrences").delete().neq("id", "00000000-0000-0000-0000-000000000000");
-  await supabase.from("habits").delete().neq("id", "00000000-0000-0000-0000-000000000000");
-  await supabase.from("goal_links").delete().neq("id", "00000000-0000-0000-0000-000000000000");
-  await supabase.from("goals").delete().neq("id", "00000000-0000-0000-0000-000000000000");
-  await supabase.from("memories").delete().neq("id", "00000000-0000-0000-0000-000000000000");
-  await supabase.from("trash_index").delete().neq("id", "00000000-0000-0000-0000-000000000000");
-  await supabase.from("ai_execution_logs").delete().neq("id", "00000000-0000-0000-0000-000000000000");
-  await supabase.from("activity_log").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+  const deleteAllById = async (table: string) => {
+    const { error } = await supabase
+      .from(table as any)
+      .delete()
+      .neq("id", impossibleUuid);
+
+    if (error) {
+      throw new Error(`Failed to clear ${table}: ${error.message}`);
+    }
+  };
+
+  const deleteCategoryTimeBlockOrder = async () => {
+    const { error } = await supabase
+      .from("category_time_block_order" as any)
+      .delete()
+      .neq("category_id", impossibleUuid);
+
+    if (error) {
+      throw new Error(`Failed to clear category_time_block_order: ${error.message}`);
+    }
+  };
+
+  await deleteAllById("task_occurrences");
+  await deleteAllById("habit_occurrences");
+  await deleteAllById("attachments");
+  await deleteAllById("goal_links");
+  await deleteAllById("relationships");
+  await deleteCategoryTimeBlockOrder();
+  await deleteAllById("tasks");
+  await deleteAllById("habits");
+  await deleteAllById("goals");
+  await deleteAllById("memories");
+  await deleteAllById("ai_suggestions");
+  await deleteAllById("reports");
+  await deleteAllById("notes");
+  await deleteAllById("notification_subscriptions");
+  await deleteAllById("trash_index");
+  await deleteAllById("sub_subcategories");
+  await deleteAllById("subcategories");
+  await deleteAllById("categories");
+  await deleteAllById("events");
+
+  await recordEvent(supabase, {
+    actor: "user",
+    action: "settings.clean_slate_reset",
+    summary: "Reset Orbit to a clean slate while preserving settings and API keys",
+    entityType: "settings",
+  });
 
   revalidatePath("/", "layout");
   return { success: true };

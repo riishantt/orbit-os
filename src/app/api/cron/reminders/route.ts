@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { recordEvent } from "@/lib/db/events";
+import { getServerVapidKeys } from "@/app/(app)/settings/notifications-actions";
 import webpush from "web-push";
 
 function formatOffsetLabel(offsetMinutes: number): string {
@@ -19,8 +20,9 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-  const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY;
+  const vapidKeys = await getServerVapidKeys();
+  const vapidPublicKey = vapidKeys?.publicKey;
+  const vapidPrivateKey = vapidKeys?.privateKey;
 
   if (vapidPublicKey && vapidPrivateKey) {
     try {

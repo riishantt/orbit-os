@@ -3,6 +3,89 @@
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { recordEvent } from "@/lib/db/events";
+import webpush from "web-push";
+
+export async function getOrCreateVapidPublicKey() {
+  if (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY) {
+    return {
+      success: true,
+      publicKey: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
+      source: "environment" as const,
+    };
+  }
+
+  const supabase = createSupabaseServerClient();
+  const { data: settings, error: readError } = await supabase
+    .from("settings")
+    .select("*")
+    .maybeSingle();
+
+  if (readError) {
+    return { success: false, error: readError.message };
+  }
+
+  const existingPublicKey = (settings as any)?.vapid_public_key;
+  const existingPrivateKey = (settings as any)?.vapid_private_key;
+
+  if (existingPublicKey && existingPrivateKey) {
+    return {
+      success: true,
+      publicKey: existingPublicKey as string,
+      source: "settings" as const,
+    };
+  }
+
+  const generatedKeys = webpush.generateVAPIDKeys();
+  const { error: updateError } = await supabase
+    .from("settings")
+    .upsert({
+      id: true,
+      vapid_public_key: generatedKeys.publicKey,
+      vapid_private_key: generatedKeys.privateKey,
+    } as any);
+
+  if (updateError) {
+    return { success: false, error: updateError.message };
+  }
+
+  await recordEvent(supabase, {
+    actor: "user",
+    action: "notifications.vapid_keys_generated",
+    summary: "Generated Web Push VAPID keys for this Orbit instance",
+    entityType: "settings",
+  });
+
+  revalidatePath("/settings");
+  return {
+    success: true,
+    publicKey: generatedKeys.publicKey,
+    source: "settings" as const,
+  };
+}
+
+export async function getServerVapidKeys() {
+  if (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
+    return {
+      publicKey: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
+      privateKey: process.env.VAPID_PRIVATE_KEY,
+    };
+  }
+
+  const supabase = createSupabaseServerClient();
+  const { data } = await supabase
+    .from("settings")
+    .select("*")
+    .maybeSingle();
+
+  const publicKey = (data as any)?.vapid_public_key;
+  const privateKey = (data as any)?.vapid_private_key;
+
+  if (!publicKey || !privateKey) {
+    return null;
+  }
+
+  return { publicKey: publicKey as string, privateKey: privateKey as string };
+}
 
 export async function getNotificationSubscriptions() {
   const supabase = createSupabaseServerClient();

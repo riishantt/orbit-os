@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import {
+  getOrCreateVapidPublicKey,
   subscribeToPushNotifications,
   unsubscribeFromPushNotifications,
   updateNotificationSettings,
@@ -128,9 +129,9 @@ export function NotificationsSettings({
         setPermState(perm as any);
 
         if (perm === "granted") {
-          const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-          if (!vapidKey) {
-            toast.error("VAPID public key is missing in environment configuration.");
+          const vapidResult = await getOrCreateVapidPublicKey();
+          if (!vapidResult.success || !vapidResult.publicKey) {
+            toast.error(vapidResult.error || "Unable to prepare Web Push keys.");
             return;
           }
 
@@ -139,7 +140,7 @@ export function NotificationsSettings({
           if (!sub) {
             sub = await registration.pushManager.subscribe({
               userVisibleOnly: true,
-              applicationServerKey: urlBase64ToUint8Array(vapidKey),
+              applicationServerKey: urlBase64ToUint8Array(vapidResult.publicKey),
             });
           }
 

@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
-import { getOrbitPhilosophy, updateOrbitPhilosophy, DEFAULT_PHILOSOPHY_TEXT } from "@/app/(app)/settings/philosophy-actions";
+import { getOrbitPhilosophy, updateOrbitPhilosophy } from "@/app/(app)/settings/philosophy-actions";
+import { DEFAULT_PHILOSOPHY_TEXT } from "@/lib/orbit-philosophy";
 
 interface PrincipleItem {
   title: string;

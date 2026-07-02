@@ -1,15 +1,46 @@
 "use client";
 
-import { SettingsIcon, Home, Trash2, ArrowRight } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+import { AlertTriangle, SettingsIcon, Home, Trash2, ArrowRight } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { resetWholeProjectToCleanSlate } from "@/app/(app)/settings/actions";
 
 interface GeneralSettingsProps {
   onNavigateToSecurity?: () => void;
 }
 
 export function GeneralSettings({ onNavigateToSecurity }: GeneralSettingsProps) {
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+  const [resetting, setResetting] = useState(false);
+
+  const handleResetProject = async () => {
+    setResetting(true);
+    try {
+      await resetWholeProjectToCleanSlate();
+      toast.success("Orbit was reset to a clean slate.");
+      setResetConfirmOpen(false);
+      window.location.href = "/";
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : "Failed to reset Orbit.");
+    } finally {
+      setResetting(false);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-6 max-w-2xl">
       <div>
@@ -78,7 +109,56 @@ export function GeneralSettings({ onNavigateToSecurity }: GeneralSettingsProps) 
             )}
           </CardContent>
         </Card>
+
+        <Card className="border-destructive/30 bg-destructive/5">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base font-semibold flex items-center gap-2 text-destructive">
+              <AlertTriangle className="size-4" />
+              <span>Clean Slate Reset</span>
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Permanently remove your tasks, habits, categories, notes, briefings, memories, trash, subscriptions, and activity history while keeping settings and API keys.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              onClick={() => setResetConfirmOpen(true)}
+            >
+              Reset Orbit Data
+            </Button>
+          </CardContent>
+        </Card>
       </div>
+
+      <AlertDialog open={resetConfirmOpen} onOpenChange={setResetConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogMedia className="text-destructive">
+              <AlertTriangle />
+            </AlertDialogMedia>
+            <AlertDialogTitle>Reset Orbit data?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This permanently deletes all working data inside Orbit and cannot be undone. API keys, PIN settings, and app settings are preserved.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={resetting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={resetting}
+              onClick={(event) => {
+                event.preventDefault();
+                void handleResetProject();
+              }}
+            >
+              {resetting ? "Resetting..." : "Reset Data"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

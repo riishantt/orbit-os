@@ -9,7 +9,12 @@ export const metadata = {
   title: "Settings | Orbit",
 };
 
-export default async function SettingsPage() {
+export default async function SettingsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ tab?: string }>;
+}) {
+  const resolvedSearchParams = await searchParams;
   const [categoryTree, integrationsData, memories, goals, events, overview, subscriptions] = await Promise.all([
     getCategoryTree(),
     getIntegrationsData(),
@@ -32,6 +37,7 @@ export default async function SettingsPage() {
         initialEvents={events}
         initialOverview={overview}
         initialSubscriptions={subscriptions}
+        initialTab={resolvedSearchParams?.tab}
       />
     </div>
   );

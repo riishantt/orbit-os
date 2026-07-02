@@ -41,6 +41,7 @@ interface SettingsClientProps {
   initialEvents: any[];
   initialOverview: any;
   initialSubscriptions: any[];
+  initialTab?: string;
 }
 
 interface TabItem {
@@ -75,8 +76,12 @@ export function SettingsClient({
   initialEvents,
   initialOverview,
   initialSubscriptions,
+  initialTab,
 }: SettingsClientProps) {
-  const [activeTab, setActiveTab] = useState("notifications");
+  const initialActiveTab = TABS.some((tab) => tab.id === initialTab)
+    ? initialTab
+    : "notifications";
+  const [activeTab, setActiveTab] = useState(initialActiveTab || "notifications");
 
   return (
     <div className="flex flex-col md:flex-row gap-8 p-4 md:p-6 max-w-7xl mx-auto">

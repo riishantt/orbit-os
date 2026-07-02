@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Plus, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,6 +27,8 @@ import {
 import { FieldGroup, Field, FieldLabel } from "@/components/ui/field";
 import { TIME_BLOCK_ORDER, TIME_BLOCK_LABELS, TIME_BLOCK_ICONS, toDateString } from "@/lib/time-blocks";
 import { createTask } from "@/app/(app)/tasks/actions";
+import { createCategoryItem } from "@/app/(app)/settings/actions";
+import { CURATED_COLORS } from "@/lib/colors";
 import type { CategoryTreeItem } from "@/app/(app)/tasks/actions";
 import type { PriorityEnum, TimeBlockEnum } from "@/lib/supabase/types";
 
@@ -33,8 +37,14 @@ interface AddTaskModalProps {
 }
 
 export function AddTaskModal({ categories }: AddTaskModalProps) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [localCategories, setLocalCategories] = useState<CategoryTreeItem[]>(categories);
+  const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
+  const [categoryLoading, setCategoryLoading] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [newCategoryColor, setNewCategoryColor] = useState(CURATED_COLORS[0].value);
 
   const [name, setName] = useState("");
   const [scheduledDate, setScheduledDate] = useState<string>(toDateString());
@@ -46,7 +56,7 @@ export function AddTaskModal({ categories }: AddTaskModalProps) {
   const [reminderVal, setReminderVal] = useState<string>("default");
   const [context, setContext] = useState("");
 
-  const selectedCategory = categories.find((c) => c.id === categoryId);
+  const selectedCategory = localCategories.find((c) => c.id === categoryId);
   const subcategories = selectedCategory?.subcategories || [];
   const selectedSubcategory = subcategories.find((s) => s.id === subcategoryId);
   const subSubcategories = selectedSubcategory?.sub_subcategories || [];
@@ -86,6 +96,42 @@ export function AddTaskModal({ categories }: AddTaskModalProps) {
       toast.error(err?.message || "Failed to create task");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleCreateCategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCategoryName.trim()) {
+      toast.error("Category name is required");
+      return;
+    }
+
+    setCategoryLoading(true);
+    try {
+      const created = await createCategoryItem(
+        "cat",
+        null,
+        newCategoryName.trim(),
+        newCategoryColor
+      );
+      const category = {
+        ...(created as unknown as Omit<CategoryTreeItem, "subcategories">),
+        subcategories: [],
+      };
+
+      setLocalCategories((prev) => [...prev, category]);
+      setCategoryId(category.id);
+      setSubcategoryId("");
+      setSubSubcategoryId("");
+      setNewCategoryName("");
+      setNewCategoryColor(CURATED_COLORS[0].value);
+      setCategoryDialogOpen(false);
+      router.refresh();
+      toast.success("Category created");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to create category");
+    } finally {
+      setCategoryLoading(false);
     }
   };
 
@@ -152,7 +198,19 @@ export function AddTaskModal({ categories }: AddTaskModalProps) {
 
             {/* 3. Category (3-level Picker) */}
             <Field>
-              <FieldLabel>Category</FieldLabel>
+              <div className="flex items-center justify-between gap-2">
+                <FieldLabel>Category</FieldLabel>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 gap-1 text-xs"
+                  onClick={() => setCategoryDialogOpen(true)}
+                >
+                  <Plus data-icon="inline-start" />
+                  <span>New Category</span>
+                </Button>
+              </div>
               <div className="flex flex-col gap-2">
                 <Select
                   value={categoryId}
@@ -167,13 +225,32 @@ export function AddTaskModal({ categories }: AddTaskModalProps) {
                     <SelectValue placeholder="Select Category" />
                   </SelectTrigger>
                   <SelectContent>
-                    {categories.map((c) => (
+                    {localCategories.map((c) => (
                       <SelectItem key={c.id} value={c.id}>
                         {c.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+                {localCategories.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">
+                    Create a category here, or manage the full hierarchy in{" "}
+                    <Link href="/settings?tab=categories" className="font-medium text-foreground underline underline-offset-4">
+                      Settings
+                    </Link>
+                    .
+                  </p>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="sm"
+                    className="h-auto justify-start p-0 text-xs"
+                    render={<Link href="/settings?tab=categories" />}
+                  >
+                    Manage subcategories in Settings
+                  </Button>
+                )}
 
                 {subcategories.length > 0 && (
                   <Select
@@ -293,6 +370,60 @@ export function AddTaskModal({ categories }: AddTaskModalProps) {
           </DialogFooter>
         </form>
       </DialogContent>
+      <Dialog open={categoryDialogOpen} onOpenChange={setCategoryDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Create Category</DialogTitle>
+            <DialogDescription>
+              Add a top-level task category. Subcategories can be managed from Settings.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleCreateCategory} className="flex flex-col gap-4 py-2">
+            <FieldGroup className="gap-4">
+              <Field>
+                <FieldLabel htmlFor="new-task-category-name">Name</FieldLabel>
+                <Input
+                  id="new-task-category-name"
+                  value={newCategoryName}
+                  onChange={(event) => setNewCategoryName(event.target.value)}
+                  placeholder="e.g. Learning"
+                  required
+                />
+              </Field>
+              <Field>
+                <FieldLabel>Theme Color</FieldLabel>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {CURATED_COLORS.map((colorOption) => (
+                    <button
+                      key={colorOption.value}
+                      type="button"
+                      aria-label={colorOption.label}
+                      aria-pressed={newCategoryColor === colorOption.value}
+                      onClick={() => setNewCategoryColor(colorOption.value)}
+                      className="size-7 rounded-full ring-offset-background transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[selected=true]:ring-2 data-[selected=true]:ring-ring"
+                      data-selected={newCategoryColor === colorOption.value}
+                      style={{ backgroundColor: colorOption.value }}
+                    />
+                  ))}
+                </div>
+              </Field>
+            </FieldGroup>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setCategoryDialogOpen(false)}
+                disabled={categoryLoading}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={categoryLoading}>
+                {categoryLoading ? "Creating..." : "Create Category"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </Dialog>
   );
 }

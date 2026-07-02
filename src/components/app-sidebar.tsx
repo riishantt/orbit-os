@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import {
   CalendarCheck,
@@ -17,6 +17,7 @@ import {
   Moon,
   Monitor,
   StickyNote,
+  RefreshCw,
 } from "lucide-react";
 import {
   Sidebar,
@@ -28,6 +29,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import {
@@ -50,24 +52,45 @@ const NAV_ITEMS = [
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { theme, setTheme } = useTheme();
+  const { isMobile, setOpenMobile } = useSidebar();
   const [mounted, setMounted] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
+    const frame = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(frame);
   }, []);
+
+  const closeMobileSidebar = () => {
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+  };
+
+  const handleRefreshEverything = () => {
+    setRefreshing(true);
+    router.refresh();
+    window.location.reload();
+  };
 
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="pt-[max(0.5rem,env(safe-area-inset-top))] md:pt-2">
-        <div className="flex items-center gap-2 px-2 py-1.5">
+        <button
+          type="button"
+          aria-label="Close sidebar"
+          onClick={closeMobileSidebar}
+          className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left outline-hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+        >
           <div className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground font-semibold">
             O
           </div>
           <span className="font-semibold group-data-[collapsible=icon]:hidden">
             Orbit
           </span>
-        </div>
+        </button>
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
@@ -83,6 +106,7 @@ export function AppSidebar() {
                       isActive={isActive}
                       tooltip={item.title}
                       className="min-h-11 md:min-h-8"
+                      onClick={closeMobileSidebar}
                     >
                       <item.icon data-icon="inline-start" />
                       <span>{item.title}</span>
@@ -95,6 +119,18 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter className="pb-[max(0.5rem,env(safe-area-inset-bottom))] md:pb-2">
+        <Button
+          type="button"
+          variant="ghost"
+          className="min-h-11 md:min-h-8 justify-start group-data-[collapsible=icon]:justify-center"
+          onClick={handleRefreshEverything}
+          disabled={refreshing}
+        >
+          <RefreshCw data-icon="inline-start" />
+          <span className="group-data-[collapsible=icon]:hidden">
+            {refreshing ? "Reloading" : "Reload Data"}
+          </span>
+        </Button>
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
