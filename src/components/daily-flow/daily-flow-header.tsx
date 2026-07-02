@@ -56,7 +56,7 @@ export function DailyFlowHeader({ filters, onChange, completedStats }: DailyFlow
           variant={filters.focusMode ? "default" : "outline"}
           size="sm"
           onClick={() => toggle("focusMode")}
-          className="gap-1.5 font-medium shadow-sm"
+          className="gap-1.5 font-medium shadow-sm min-h-10 md:min-h-7"
         >
           <Focus className="size-3.5" />
           <span>Focus Mode</span>
@@ -66,7 +66,7 @@ export function DailyFlowHeader({ filters, onChange, completedStats }: DailyFlow
           variant={filters.hideCompleted ? "secondary" : "ghost"}
           size="sm"
           onClick={() => toggle("hideCompleted")}
-          className="gap-1.5 text-xs"
+          className="gap-1.5 text-xs min-h-10 md:min-h-7"
         >
           {filters.hideCompleted ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
           <span>{filters.hideCompleted ? "Completed Hidden" : "Hide Completed"}</span>
@@ -76,7 +76,7 @@ export function DailyFlowHeader({ filters, onChange, completedStats }: DailyFlow
           variant={filters.hideHabits ? "secondary" : "ghost"}
           size="sm"
           onClick={() => toggle("hideHabits")}
-          className="gap-1.5 text-xs"
+          className="gap-1.5 text-xs min-h-10 md:min-h-7"
         >
           <span>{filters.hideHabits ? "Show Habits" : "Hide Habits"}</span>
         </Button>
@@ -85,7 +85,7 @@ export function DailyFlowHeader({ filters, onChange, completedStats }: DailyFlow
           variant={filters.hideTasks ? "secondary" : "ghost"}
           size="sm"
           onClick={() => toggle("hideTasks")}
-          className="gap-1.5 text-xs"
+          className="gap-1.5 text-xs min-h-10 md:min-h-7"
         >
           <span>{filters.hideTasks ? "Show Tasks" : "Hide Tasks"}</span>
         </Button>
@@ -94,7 +94,7 @@ export function DailyFlowHeader({ filters, onChange, completedStats }: DailyFlow
           variant={filters.hideRolledOver ? "secondary" : "ghost"}
           size="sm"
           onClick={() => toggle("hideRolledOver")}
-          className="gap-1.5 text-xs"
+          className="gap-1.5 text-xs min-h-10 md:min-h-7"
         >
           <span>{filters.hideRolledOver ? "Rolled Over Hidden" : "Hide Rolled Over"}</span>
         </Button>

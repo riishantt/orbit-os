@@ -82,7 +82,7 @@ export function TaskCard({ task }: TaskCardProps) {
     >
       <div className="flex flex-col gap-1 min-w-0 flex-1">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="font-medium text-foreground truncate">{task.name}</span>
+          <span className="font-medium text-foreground break-words line-clamp-2 sm:truncate sm:line-clamp-none">{task.name}</span>
           {task.created_by === "ai" && (
             <Badge variant="secondary" className="gap-1 text-xs">
               <Sparkles className="size-3 text-primary" />
@@ -109,7 +109,7 @@ export function TaskCard({ task }: TaskCardProps) {
 
       <div className="flex items-center gap-2 shrink-0">
         <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
-          <PopoverTrigger render={<Button size="sm" variant="secondary" className="gap-1.5 h-8" />}>
+          <PopoverTrigger render={<Button size="sm" variant="secondary" className="gap-1.5 min-h-10 md:min-h-8" />}>
             <CalendarPlus data-icon="inline-start" className="size-3.5" />
             <span>Add to Today</span>
           </PopoverTrigger>
@@ -123,7 +123,7 @@ export function TaskCard({ task }: TaskCardProps) {
                   key={block}
                   variant="ghost"
                   size="sm"
-                  className="justify-start gap-2 h-8 font-normal"
+                  className="justify-start gap-2 min-h-10 md:min-h-8 font-normal"
                   onClick={() => handleAddToToday(block)}
                 >
                   <span>{TIME_BLOCK_ICONS[block]}</span>
@@ -135,7 +135,7 @@ export function TaskCard({ task }: TaskCardProps) {
         </Popover>
 
         <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="size-8" />}>
+          <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="size-10 md:size-8" />}>
             <MoreVertical className="size-4 text-muted-foreground" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">

@@ -47,12 +47,12 @@ export function TimeBlockSection({
         allCompleted && !open && "border-green-500/40 bg-green-500/5"
       )}
     >
-      <CollapsibleTrigger className="flex items-center justify-between gap-3 w-full text-left font-semibold text-sm focus:outline-none">
-        <div className="flex items-center gap-2">
+      <CollapsibleTrigger className="flex items-center justify-between gap-3 w-full min-h-11 md:min-h-8 py-1 text-left font-semibold text-sm focus:outline-none">
+        <div className="flex items-center gap-2 flex-wrap min-w-0">
           <span>{icon}</span>
-          <span className={cn(isCurrentBlock && "text-primary font-bold")}>{title}</span>
+          <span className={cn("break-words", isCurrentBlock && "text-primary font-bold")}>{title}</span>
           {isCurrentBlock && (
-            <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-primary text-primary-foreground font-bold">
+            <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-primary text-primary-foreground font-bold shrink-0">
               Current
             </span>
           )}

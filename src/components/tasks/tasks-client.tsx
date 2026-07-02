@@ -49,7 +49,7 @@ export function TasksClient({ categories, allTasks }: TasksClientProps) {
             variant={showArchived ? "secondary" : "outline"}
             size="sm"
             onClick={() => setShowArchived(!showArchived)}
-            className="gap-1.5"
+            className="gap-1.5 min-h-10 md:min-h-8"
           >
             <Archive className="size-3.5" />
             <span>{showArchived ? "Showing Archived" : "Archive"}</span>
@@ -61,7 +61,7 @@ export function TasksClient({ categories, allTasks }: TasksClientProps) {
               onClick={() => setView("column")}
               aria-label="Column view"
               className={cn(
-                "flex items-center gap-1 h-7 px-2.5 rounded text-xs font-medium transition-all",
+                "flex items-center gap-1 min-h-10 md:min-h-7 px-3 md:px-2.5 rounded text-xs font-medium transition-all",
                 view === "column"
                   ? "bg-background text-foreground shadow-sm font-semibold"
                   : "text-muted-foreground hover:text-foreground"
@@ -75,7 +75,7 @@ export function TasksClient({ categories, allTasks }: TasksClientProps) {
               onClick={() => setView("kanban")}
               aria-label="Kanban view"
               className={cn(
-                "flex items-center gap-1 h-7 px-2.5 rounded text-xs font-medium transition-all",
+                "flex items-center gap-1 min-h-10 md:min-h-7 px-3 md:px-2.5 rounded text-xs font-medium transition-all",
                 view === "kanban"
                   ? "bg-background text-foreground shadow-sm font-semibold"
                   : "text-muted-foreground hover:text-foreground"

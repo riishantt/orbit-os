@@ -51,7 +51,7 @@ export function TaskRow({ occurrence, isRolledOver, originalBlock }: TaskRowProp
           onClick={handleToggle}
           disabled={loading}
           className={cn(
-            "size-5 rounded-md border flex items-center justify-center shrink-0 transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1",
+            "relative after:absolute after:-inset-3 size-5 rounded-md border flex items-center justify-center shrink-0 transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1",
             isCompleted
               ? "bg-primary border-primary text-primary-foreground"
               : "border-input hover:border-primary/60 bg-background"
@@ -65,7 +65,7 @@ export function TaskRow({ occurrence, isRolledOver, originalBlock }: TaskRowProp
           <div className="flex items-center gap-2 flex-wrap">
             <span
               className={cn(
-                "font-medium text-sm text-foreground truncate",
+                "font-medium text-sm text-foreground break-words line-clamp-2 sm:truncate sm:line-clamp-none",
                 isCompleted && "line-through text-muted-foreground"
               )}
             >
@@ -83,8 +83,8 @@ export function TaskRow({ occurrence, isRolledOver, originalBlock }: TaskRowProp
         </div>
       </div>
 
-      <div className="flex items-center gap-2 shrink-0 text-xs text-muted-foreground">
-        <span>{task.category?.name || "Uncategorized"}</span>
+      <div className="flex items-center gap-2 shrink-0 text-xs text-muted-foreground max-w-[90px] sm:max-w-none truncate">
+        <span className="truncate">{task.category?.name || "Uncategorized"}</span>
       </div>
     </div>
   );

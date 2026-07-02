@@ -1,6 +1,5 @@
 "use client";
 
-import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -31,16 +30,15 @@ export function CategoryPicker({
   onSelectSubcategory,
   onSelectSubSubcategory,
 }: CategoryPickerProps) {
-  const isMobile = useIsMobile();
-
   const selectedCategory = categories.find((c) => c.id === selectedCategoryId);
   const subcategories = selectedCategory?.subcategories || [];
   const selectedSubcategory = subcategories.find((s) => s.id === selectedSubcategoryId);
   const subSubcategories = selectedSubcategory?.sub_subcategories || [];
 
-  if (isMobile) {
-    return (
-      <div className="flex flex-col gap-2">
+  return (
+    <div className="flex flex-col gap-2 w-full">
+      {/* Mobile cascading Select dropdowns */}
+      <div className="flex md:hidden flex-col gap-2.5 w-full">
         <Select
           value={selectedCategoryId || "all"}
           onValueChange={(val) => {
@@ -49,7 +47,7 @@ export function CategoryPicker({
             else onSelectCategory(val);
           }}
         >
-          <SelectTrigger>
+          <SelectTrigger aria-label="Category" className="w-full min-h-11 text-base sm:text-sm">
             <SelectValue placeholder="All Categories" />
           </SelectTrigger>
           <SelectContent>
@@ -59,7 +57,7 @@ export function CategoryPicker({
                 <span className="flex items-center gap-2">
                   {c.color && (
                     <span
-                      className="size-2 rounded-full"
+                      className="size-2 rounded-full shrink-0"
                       style={{ backgroundColor: c.color }}
                     />
                   )}
@@ -79,7 +77,7 @@ export function CategoryPicker({
               else onSelectSubcategory(val);
             }}
           >
-            <SelectTrigger>
+            <SelectTrigger aria-label="Subcategory" className="w-full min-h-11 text-base sm:text-sm">
               <SelectValue placeholder="All Subcategories" />
             </SelectTrigger>
             <SelectContent>
@@ -102,7 +100,7 @@ export function CategoryPicker({
               else onSelectSubSubcategory(val);
             }}
           >
-            <SelectTrigger>
+            <SelectTrigger aria-label="Sub-subcategory" className="w-full min-h-11 text-base sm:text-sm">
               <SelectValue placeholder="All Sub-subcategories" />
             </SelectTrigger>
             <SelectContent>
@@ -116,96 +114,94 @@ export function CategoryPicker({
           </Select>
         )}
       </div>
-    );
-  }
 
-  // Desktop drill-down button rows
-  return (
-    <div className="flex flex-col gap-2">
-      {/* Row 1: Top-level categories */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Button
-          variant={selectedCategoryId === null ? "default" : "outline"}
-          size="sm"
-          onClick={() => onSelectCategory(null)}
-        >
-          All
-        </Button>
-        {categories.map((cat) => {
-          const isSelected = cat.id === selectedCategoryId;
-          return (
+      {/* Desktop drill-down button rows */}
+      <div className="hidden md:flex flex-col gap-2">
+        {/* Row 1: Top-level categories */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Button
+            variant={selectedCategoryId === null ? "default" : "outline"}
+            size="sm"
+            onClick={() => onSelectCategory(null)}
+          >
+            All
+          </Button>
+          {categories.map((cat) => {
+            const isSelected = cat.id === selectedCategoryId;
+            return (
+              <Button
+                key={cat.id}
+                variant={isSelected ? "default" : "outline"}
+                size="sm"
+                onClick={() => onSelectCategory(isSelected ? null : cat.id)}
+                className="gap-1.5"
+              >
+                {cat.color && (
+                  <span
+                    className="size-2 rounded-full shrink-0"
+                    style={{ backgroundColor: cat.color }}
+                  />
+                )}
+                {cat.name}
+              </Button>
+            );
+          })}
+        </div>
+
+        {/* Row 2: Subcategories */}
+        {selectedCategory && subcategories.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 pl-4 border-l-2 border-border/60">
             <Button
-              key={cat.id}
-              variant={isSelected ? "default" : "outline"}
+              variant={selectedSubcategoryId === null ? "secondary" : "ghost"}
               size="sm"
-              onClick={() => onSelectCategory(isSelected ? null : cat.id)}
-              className="gap-1.5"
+              onClick={() => onSelectSubcategory(null)}
             >
-              {cat.color && (
-                <span
-                  className="size-2 rounded-full shrink-0"
-                  style={{ backgroundColor: cat.color }}
-                />
-              )}
-              {cat.name}
+              All in {selectedCategory.name}
             </Button>
-          );
-        })}
+            {subcategories.map((sub) => {
+              const isSelected = sub.id === selectedSubcategoryId;
+              return (
+                <Button
+                  key={sub.id}
+                  variant={isSelected ? "secondary" : "ghost"}
+                  size="sm"
+                  onClick={() => onSelectSubcategory(isSelected ? null : sub.id)}
+                  className={cn(isSelected && "bg-secondary font-medium")}
+                >
+                  {sub.name}
+                </Button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Row 3: Sub-subcategories */}
+        {selectedSubcategory && subSubcategories.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 pl-8 border-l-2 border-border/60">
+            <Button
+              variant={selectedSubSubcategoryId === null ? "secondary" : "ghost"}
+              size="sm"
+              onClick={() => onSelectSubSubcategory(null)}
+            >
+              All in {selectedSubcategory.name}
+            </Button>
+            {subSubcategories.map((subsub) => {
+              const isSelected = subsub.id === selectedSubSubcategoryId;
+              return (
+                <Button
+                  key={subsub.id}
+                  variant={isSelected ? "secondary" : "ghost"}
+                  size="sm"
+                  onClick={() => onSelectSubSubcategory(isSelected ? null : subsub.id)}
+                  className={cn(isSelected && "bg-secondary font-medium")}
+                >
+                  {subsub.name}
+                </Button>
+              );
+            })}
+          </div>
+        )}
       </div>
-
-      {/* Row 2: Subcategories */}
-      {selectedCategory && subcategories.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 pl-4 border-l-2 border-border/60">
-          <Button
-            variant={selectedSubcategoryId === null ? "secondary" : "ghost"}
-            size="sm"
-            onClick={() => onSelectSubcategory(null)}
-          >
-            All in {selectedCategory.name}
-          </Button>
-          {subcategories.map((sub) => {
-            const isSelected = sub.id === selectedSubcategoryId;
-            return (
-              <Button
-                key={sub.id}
-                variant={isSelected ? "secondary" : "ghost"}
-                size="sm"
-                onClick={() => onSelectSubcategory(isSelected ? null : sub.id)}
-                className={cn(isSelected && "bg-secondary font-medium")}
-              >
-                {sub.name}
-              </Button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Row 3: Sub-subcategories */}
-      {selectedSubcategory && subSubcategories.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 pl-8 border-l-2 border-border/60">
-          <Button
-            variant={selectedSubSubcategoryId === null ? "secondary" : "ghost"}
-            size="sm"
-            onClick={() => onSelectSubSubcategory(null)}
-          >
-            All in {selectedSubcategory.name}
-          </Button>
-          {subSubcategories.map((subsub) => {
-            const isSelected = subsub.id === selectedSubSubcategoryId;
-            return (
-              <Button
-                key={subsub.id}
-                variant={isSelected ? "secondary" : "ghost"}
-                size="sm"
-                onClick={() => onSelectSubSubcategory(isSelected ? null : subsub.id)}
-                className={cn(isSelected && "bg-secondary font-medium")}
-              >
-                {subsub.name}
-              </Button>
-            );
-          })}
-        </div>
-      )}
     </div>
   );
 }

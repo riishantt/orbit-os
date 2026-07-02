@@ -68,7 +68,7 @@ export function HabitRow({ occurrence }: HabitRowProps) {
           onClick={handleToggleComplete}
           disabled={loading}
           className={cn(
-            "size-5 rounded-md border flex items-center justify-center shrink-0 transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1",
+            "relative after:absolute after:-inset-3 size-5 rounded-md border flex items-center justify-center shrink-0 transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1",
             isCompleted
               ? "bg-primary border-primary text-primary-foreground"
               : "border-input hover:border-primary/60 bg-background"
@@ -81,7 +81,7 @@ export function HabitRow({ occurrence }: HabitRowProps) {
         <div className="flex flex-col min-w-0 flex-1">
           <span
             className={cn(
-              "font-medium text-sm text-foreground truncate",
+              "font-medium text-sm text-foreground break-words line-clamp-2 sm:truncate sm:line-clamp-none",
               isCompleted && "line-through text-muted-foreground"
             )}
           >
@@ -100,7 +100,7 @@ export function HabitRow({ occurrence }: HabitRowProps) {
           onClick={handleSkip}
           disabled={loading}
           title="Skip habit for today"
-          className="size-6 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive flex items-center justify-center transition-colors opacity-70 group-hover:opacity-100"
+          className="relative after:absolute after:-inset-3 size-6 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive flex items-center justify-center transition-colors opacity-70 group-hover:opacity-100"
           aria-label="Skip habit"
         >
           <X className="size-3.5" />

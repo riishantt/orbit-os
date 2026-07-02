@@ -83,7 +83,7 @@ export function AddTaskModal({ categories }: AddTaskModalProps) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button className="gap-2" />}>
+      <DialogTrigger render={<Button className="gap-2 min-h-10 md:min-h-9" />}>
         <Plus data-icon="inline-start" className="size-4" />
         <span>Add Task</span>
       </DialogTrigger>
@@ -110,7 +110,7 @@ export function AddTaskModal({ categories }: AddTaskModalProps) {
             </Field>
 
             {/* 2. Schedule */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field>
                 <FieldLabel htmlFor="schedule-date">Schedule Date</FieldLabel>
                 <Input
