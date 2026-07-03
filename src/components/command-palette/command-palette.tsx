@@ -55,8 +55,8 @@ function isLowConfidenceTask(text: string): boolean {
   // If it's a question
   if (trimmed.endsWith("?")) return true;
   // Check if it looks like an actionable task (has common task verbs or time/priority indicators)
-  const hasTimeOrPriority = /(morning|afternoon|evening|night|today|tomorrow|high|medium|low|priority|urgent|pm|am|\d{1,2}:\d{2})/i.test(lower);
-  const hasActionVerb = /^(read|write|do|finish|complete|start|call|email|send|buy|check|review|study|work|make|create|prepare|update|fix|meet|schedule|organize|clean)/i.test(lower);
+  const hasTimeOrPriority = /(morning|afternoon|evening|night|today|tomorrow|high|medium|low|priority|urgent|pm|am|\d{1,2}:\d{2}|min|hour|before|remind|reminder)/i.test(lower);
+  const hasActionVerb = /(read|write|do|finish|complete|start|call|email|send|buy|check|review|study|work|make|create|prepare|update|fix|meet|schedule|organize|clean|task|habit|todo|add|new)/i.test(lower);
 
   // If it has neither action verb nor scheduling/priority keyword, and is short, treat as low confidence note
   if (!hasTimeOrPriority && !hasActionVerb && trimmed.split(/\s+/).length < 4) {

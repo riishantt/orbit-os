@@ -424,6 +424,9 @@ export function AddTaskModal({ categories, open: openProp, onOpenChange, initial
                   <SelectItem value="15">15 min before</SelectItem>
                   <SelectItem value="30">30 min before</SelectItem>
                   <SelectItem value="60">1 hour before</SelectItem>
+                  {!["default", "none", "0", "5", "10", "15", "30", "60"].includes(reminderVal) && (
+                    <SelectItem value={reminderVal}>{reminderVal} min before</SelectItem>
+                  )}
                 </SelectContent>
               </Select>
             </Field>

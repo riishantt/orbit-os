@@ -141,32 +141,9 @@ function getCurrentTimeBlock(timeBlockHours: Record<string, number[]>): "morning
 export async function processQuickCapture(rawText: string) {
   const supabase = createSupabaseServerClient();
 
-  const { data: settingsRow } = await supabase.from("settings").select("*").maybeSingle();
-  const timeBlockHours: Record<string, number[]> = (settingsRow?.time_block_hours as any) || {
-    morning: [5, 12],
-    afternoon: [12, 17],
-    evening: [17, 21],
-    night: [21, 5],
-  };
+  const draft = await parseTaskDraftFromText(rawText);
 
-  // Basic NLP heuristic parsing for demo/fallback when OpenRouter isn't set
-  const lower = rawText.toLowerCase();
-  let priority: "low" | "medium" | "high" = "low"; // Requirement 7: default priority is 'low'
-  if (lower.includes("high priority") || lower.includes("urgent") || lower.includes("important")) priority = "high";
-  else if (lower.includes("medium priority") || lower.includes("normal priority")) priority = "medium";
-
-  // Requirement 8: schedule bucket fallback to current time-of-day block if not explicitly specified
-  let timeBlock: "morning" | "afternoon" | "evening" | "night" = getCurrentTimeBlock(timeBlockHours);
-  if (lower.includes("morning")) timeBlock = "morning";
-  else if (lower.includes("afternoon")) timeBlock = "afternoon";
-  else if (lower.includes("evening")) timeBlock = "evening";
-  else if (lower.includes("night")) timeBlock = "night";
-
-  // Default to first category if available
-  const { data: cats } = await supabase.from("categories").select("id").is("deleted_at", null).limit(1);
-  const categoryId = cats?.[0]?.id || "";
-
-  if (!categoryId) {
+  if (!draft.categoryId) {
     return { success: false, error: "Please create at least one category before capturing tasks." };
   }
 
@@ -174,58 +151,52 @@ export async function processQuickCapture(rawText: string) {
   const { data: newTask, error } = await supabase
     .from("tasks")
     .insert({
-      name: rawText,
-      category_id: categoryId,
-      priority,
+      name: draft.name,
+      category_id: draft.categoryId,
+      subcategory_id: draft.subcategoryId || null,
+      sub_subcategory_id: draft.subSubcategoryId || null,
+      priority: draft.priority,
       created_by: "quick_capture",
     } as any)
     .select()
     .single();
 
-  if (error) {
-    return { success: false, error: error.message };
+  if (error || !newTask) {
+    return { success: false, error: error?.message || "Failed to create task." };
   }
 
-  // Schedule for today or tomorrow if specified
-  const targetDate = new Date();
-  if (lower.includes("tomorrow")) {
-    targetDate.setDate(targetDate.getDate() + 1);
-  }
-  const dateStr = targetDate.toISOString().split("T")[0];
-
-  // Requirement 6: Reminder default & exception rule
   let reminderOffsets: number[] | null = null;
-  const remindMatch = lower.match(/remind(?:er)?.*?\b(\d+)\s*(min|minute|hr|hour)/);
-  if (remindMatch) {
-    const val = parseInt(remindMatch[1], 10);
-    const unit = remindMatch[2];
-    reminderOffsets = [unit.startsWith("h") ? val * 60 : val];
-  } else if (lower.includes("remind")) {
+  if (draft.reminderVal === "none") {
+    reminderOffsets = null;
+  } else if (draft.reminderVal !== "default") {
+    const parsedOffset = parseInt(draft.reminderVal, 10);
+    if (!isNaN(parsedOffset)) reminderOffsets = [parsedOffset];
+  } else {
+    const { data: settingsRow } = await supabase.from("settings").select("*").maybeSingle();
     const defaultOffset = typeof settingsRow?.default_reminder_offset === "number" ? settingsRow.default_reminder_offset : 10;
-    reminderOffsets = [defaultOffset];
-  } else if (priority === "high") {
-    const defaultOffset = typeof settingsRow?.default_reminder_offset === "number" ? settingsRow.default_reminder_offset : 10;
-    reminderOffsets = [defaultOffset];
+    if (draft.priority === "high" || /\bremind/i.test(rawText)) {
+      reminderOffsets = [defaultOffset];
+    }
   }
 
   await supabase.from("task_occurrences").insert({
     task_id: newTask.id,
-    date: dateStr,
-    time_block: timeBlock,
+    date: draft.scheduledDate,
+    time_block: draft.timeBlock,
     reminder_offsets: reminderOffsets,
   } as any);
 
   await recordEvent(supabase, {
     actor: "ai",
     action: "quick_capture.task_created",
-    summary: `Quick captured task: "${rawText}" (${timeBlock})`,
+    summary: `Quick captured task: "${draft.name}" (${draft.timeBlock})`,
     entityType: "tasks",
     entityId: newTask.id,
   });
 
   revalidatePath("/");
   revalidatePath("/tasks");
-  return { success: true, taskId: newTask.id, taskName: rawText };
+  return { success: true, taskId: newTask.id, taskName: draft.name };
 }
 
 // Delete Quick Capture Undo
@@ -248,12 +219,6 @@ function escapeRegExp(str: string) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-// Substring match, optionally with a same-direction prefix fallback (min 5
-// chars) so a spoken nickname like "Insta" still resolves a category named
-// "Instagram". Prefix matching is opt-in (only used for top-level category
-// names) because at the subcategory/sub-subcategory level it produces false
-// positives against ordinary task verbs — "post" is a legitimate prefix of
-// a sub-subcategory named "Posting" but almost never means it.
 function fuzzyNameMatch(text: string, name: string, allowPrefix = false): boolean {
   const lowerText = text.toLowerCase();
   const lowerName = name.toLowerCase().trim();
@@ -264,17 +229,12 @@ function fuzzyNameMatch(text: string, name: string, allowPrefix = false): boolea
   return words.some((w) => w.length >= 5 && (lowerName.startsWith(w) || w.startsWith(lowerName)));
 }
 
-// Strips a matched category/sub/sub-sub name from the title. If the name
-// itself was never literally said (a nickname triggered the match via
-// fuzzyNameMatch's prefix fallback instead), falls back to stripping
-// whichever spoken word actually triggered it, so e.g. "Insta" doesn't
-// linger in the title just because the real name was "Instagram".
 function stripNameMention(working: string, name: string): string {
   const namePattern = new RegExp(
     `\\b(?:in|inside|under|to|for|then)?\\s*(?:the\\s+)?${escapeRegExp(name)}\\s*(?:sub-?sub-?category|sub-?category|category)?\\b`,
     "gi"
   );
-  if (namePattern.test(working)) return working.replace(namePattern, "");
+  if (namePattern.test(working)) return working.replace(namePattern, " ");
 
   const lowerName = name.toLowerCase();
   return working.replace(/\b[a-zA-Z0-9]+\b/g, (word) => {
@@ -287,10 +247,7 @@ const DAY_NAMES = ["sunday", "monday", "tuesday", "wednesday", "thursday", "frid
 const REMINDER_OPTIONS = [0, 5, 10, 15, 30, 60];
 
 // Turns a raw voice/text capture into a full task draft — every field the
-// Add Task modal can hold, not just the name and category. Everything
-// recognized as a filter (priority, time block, date, due time, reminder,
-// category mention, lead-in phrasing) is stripped out of the working copy
-// as it's matched, so what's left over is just the task title.
+// Add Task modal can hold, not just the name and category.
 export async function parseTaskDraftFromText(rawText: string) {
   const supabase = createSupabaseServerClient();
   const { data: settingsRow } = await supabase.from("settings").select("*").maybeSingle();
@@ -303,34 +260,73 @@ export async function parseTaskDraftFromText(rawText: string) {
 
   let working = rawText.trim();
 
-  // --- Priority ---
-  let priority: "low" | "medium" | "high" = "low";
-  if (/\b(high\s+priority|urgent|important)\b/i.test(working)) {
-    priority = "high";
-    working = working.replace(/\b(high\s+priority|urgent|important)\b/gi, "");
-  } else if (/\b(medium|normal)\s+priority\b/i.test(working)) {
-    priority = "medium";
-    working = working.replace(/\b(medium|normal)\s+priority\b/gi, "");
-  } else if (/\blow\s+priority\b/i.test(working)) {
-    priority = "low";
-    working = working.replace(/\blow\s+priority\b/gi, "");
+  // --- Extract Explicit Task Name (e.g. named "hello Rishant" / called 'hello Rishant') ---
+  let explicitTaskName: string | null = null;
+  const quotedNameMatch = working.match(/\b(?:named|called|titled)\s+([“"'])(.+?)\1/i);
+  if (quotedNameMatch) {
+    explicitTaskName = quotedNameMatch[2].trim();
+    working = working.replace(quotedNameMatch[0], " ");
+  } else {
+    const unquotedNameMatch = working.match(/\b(?:named|called|titled)\s+(.+?)(?:\s+(?:in|under|to|for|with|at|on|by|priority|reminder)\b|$)/i);
+    if (unquotedNameMatch) {
+      explicitTaskName = unquotedNameMatch[1].trim();
+      working = working.replace(unquotedNameMatch[0], " ");
+    }
   }
 
-  // --- Reminder (parsed before due-time so "10 minutes before" doesn't get
-  // misread as a clock time by the due-time regex below) ---
+  // --- Extract Explicit Category Mention (e.g. in personal / under work) ---
+  let explicitCategoryName: string | null = null;
+  const explicitCatMatch = working.match(/\b(?:in|under|to|for)\s+(?:category\s+)?([a-zA-Z0-9\s-_]+?)(?:\s+(?:named|called|titled|with|at|on|by|priority|reminder)\b|$)/i);
+  if (explicitCatMatch) {
+    explicitCategoryName = explicitCatMatch[1].trim();
+    working = working.replace(explicitCatMatch[0], " ");
+  }
+
+  // --- Priority ---
+  let priority: "low" | "medium" | "high" = "low";
+  if (/\b(?:with\s+)?(?:high\s+priority|urgent|important)\b/i.test(working)) {
+    priority = "high";
+    working = working.replace(/\b(?:with\s+)?(?:high\s+priority|urgent|important)\b/gi, " ");
+  } else if (/\b(?:with\s+)?(?:medium|normal)\s+priority\b/i.test(working)) {
+    priority = "medium";
+    working = working.replace(/\b(?:with\s+)?(?:medium|normal)\s+priority\b/gi, " ");
+  } else if (/\b(?:with\s+)?low\s+priority\b/i.test(working)) {
+    priority = "low";
+    working = working.replace(/\b(?:with\s+)?low\s+priority\b/gi, " ");
+  }
+
+  // --- Reminder ---
   let reminderVal = "default";
-  const remindOffsetMatch = working.match(/\bremind(?:er)?\s*(?:me)?\s*(\d+)\s*(minute|min|hour|hr)s?\s*(?:before)?\b/i);
-  if (remindOffsetMatch) {
-    let mins = parseInt(remindOffsetMatch[1], 10);
-    if (/^h/i.test(remindOffsetMatch[2])) mins *= 60;
-    reminderVal = String(REMINDER_OPTIONS.reduce((a, b) => (Math.abs(b - mins) < Math.abs(a - mins) ? b : a)));
-    working = working.replace(remindOffsetMatch[0], "");
-  } else if (/\bno\s+reminder\b|\bdon'?t\s+remind\s+me\b|\bwithout\s+(?:a\s+)?reminder\b/i.test(working)) {
+  let reminderOffsetMinutes: number | null = null;
+  if (/\b(?:no\s+reminder|don'?t\s+remind\s*(?:me)?|without\s+(?:a\s+)?reminder)\b/i.test(working)) {
     reminderVal = "none";
-    working = working.replace(/\bno\s+reminder\b|\bdon'?t\s+remind\s+me\b|\bwithout\s+(?:a\s+)?reminder\b/gi, "");
-  } else if (/\bremind\s+me\b/i.test(working)) {
-    reminderVal = "0";
-    working = working.replace(/\bremind\s+me\b/gi, "");
+    working = working.replace(/\b(?:no\s+reminder|don'?t\s+remind\s*(?:me)?|without\s+(?:a\s+)?reminder)\b/gi, " ");
+  } else {
+    const reminderPatterns = [
+      /\b(?:remind(?:er)?\s*(?:me)?\s*(?:set\s+)?(?:for\s+|at\s+|to\s+)?)?(\d+)\s*(minute|min|m|hour|hr|h)s?\s*(?:before|prior|early|in\s+advance)\b/i,
+      /\b(?:set\s+)?(?:a\s+)?(\d+)\s*(minute|min|m|hour|hr|h)s?\s*(?:before\s+)?remind(?:er)?\b/i,
+      /\b(?:with\s+)?(?:a\s+)?(?:reminder\s+of\s+|reminder\s+)?(\d+)\s*(minute|min|m|hour|hr|h)s?\b/i,
+      /\bremind(?:er)?\s*(?:me)?\s*(?:in\s+|at\s+|for\s+)?(\d+)\s*(minute|min|m|hour|hr|h)s?\b/i,
+      /\b(\d+)\s*(minute|min|hour|hr)s?\s+before\b/i,
+    ];
+
+    for (const pattern of reminderPatterns) {
+      const match = working.match(pattern);
+      if (match) {
+        let mins = parseInt(match[1], 10);
+        const unit = match[2].toLowerCase();
+        if (unit.startsWith("h")) mins *= 60;
+        reminderOffsetMinutes = mins;
+        reminderVal = String(mins);
+        working = working.replace(match[0], " ");
+        break;
+      }
+    }
+
+    if (reminderOffsetMinutes === null && /\b(?:remind\s+me|with\s+(?:a\s+)?reminder)\b/i.test(working)) {
+      reminderVal = "10";
+      working = working.replace(/\b(?:remind\s+me|with\s+(?:a\s+)?reminder)\b/gi, " ");
+    }
   }
 
   // --- Due time, e.g. "at 5pm" / "at 5:30 pm" / "by 17:00" ---
@@ -347,7 +343,7 @@ export async function parseTaskDraftFromText(rawText: string) {
       dueHour = hour.toString().padStart(2, "0");
       dueMinute = minute.toString().padStart(2, "0");
     }
-    working = working.replace(timeMatch[0], "");
+    working = working.replace(timeMatch[0], " ");
   }
 
   // --- Time block ---
@@ -355,18 +351,16 @@ export async function parseTaskDraftFromText(rawText: string) {
   const timeBlockMatch = working.match(/\b(morning|afternoon|evening|night)\b/i);
   if (timeBlockMatch) {
     timeBlock = timeBlockMatch[1].toLowerCase() as typeof timeBlock;
-    working = working.replace(timeBlockMatch[0], "");
+    working = working.replace(timeBlockMatch[0], " ");
   }
 
-  // --- Date: today / tomorrow / day names (optionally "next X") / "in N days" ---
-  // Each pattern also swallows an optional leading preposition ("by", "on")
-  // so it doesn't leave a dangling word in the title once stripped.
+  // --- Date ---
   const targetDate = new Date();
   if (/\b(?:by\s+|on\s+)?tomorrow\b/i.test(working)) {
     targetDate.setDate(targetDate.getDate() + 1);
-    working = working.replace(/\b(?:by\s+|on\s+)?tomorrow\b/gi, "");
+    working = working.replace(/\b(?:by\s+|on\s+)?tomorrow\b/gi, " ");
   } else if (/\b(?:by\s+|on\s+)?today\b/i.test(working)) {
-    working = working.replace(/\b(?:by\s+|on\s+)?today\b/gi, "");
+    working = working.replace(/\b(?:by\s+|on\s+)?today\b/gi, " ");
   } else {
     const dayMatch = working.match(/\b(?:by\s+|on\s+)?(next\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i);
     const inDaysMatch = working.match(/\bin\s+(\d+)\s+days?\b/i);
@@ -376,41 +370,62 @@ export async function parseTaskDraftFromText(rawText: string) {
       let diff = (targetDayIdx - targetDate.getDay() + 7) % 7;
       if (diff === 0 || wantsNextWeek) diff += 7;
       targetDate.setDate(targetDate.getDate() + diff);
-      working = working.replace(dayMatch[0], "");
+      working = working.replace(dayMatch[0], " ");
     } else if (inDaysMatch) {
       targetDate.setDate(targetDate.getDate() + parseInt(inDaysMatch[1], 10));
-      working = working.replace(inDaysMatch[0], "");
+      working = working.replace(inDaysMatch[0], " ");
     }
   }
   const scheduledDate = targetDate.toISOString().split("T")[0];
 
-  // --- Category / subcategory / sub-subcategory: search most-specific-first
-  // (a sub-subcategory mention implies its parents) so "add a task in the
-  // sub-subcategory inside Insta, then Account 2, then Posting" resolves the
-  // whole chain from one mention, not just the top-level category. Matching
-  // is exact-substring at the subcategory/sub-subcategory level, and adds a
-  // nickname-friendly prefix fallback only for top-level category names.
+  // --- Category / subcategory resolution ---
   const tree = await getCategoryTree();
   let categoryId = "";
   let subcategoryId = "";
   let subSubcategoryId = "";
   const matchedNames: string[] = [];
 
-  subSubLoop: for (const cat of tree) {
-    for (const sub of cat.subcategories) {
-      for (const ss of sub.sub_subcategories) {
-        if (ss.name && fuzzyNameMatch(working, ss.name)) {
+  // Check explicitCategoryName first
+  if (explicitCategoryName) {
+    for (const cat of tree) {
+      if (cat.name?.toLowerCase() === explicitCategoryName.toLowerCase()) {
+        categoryId = cat.id;
+        break;
+      }
+      for (const sub of cat.subcategories) {
+        if (sub.name?.toLowerCase() === explicitCategoryName.toLowerCase()) {
           categoryId = cat.id;
           subcategoryId = sub.id;
-          subSubcategoryId = ss.id;
-          matchedNames.push(ss.name, sub.name, cat.name);
-          break subSubLoop;
+          break;
+        }
+      }
+    }
+
+    if (!categoryId) {
+      // Auto-create category if requested option
+      const cleanName = explicitCategoryName.charAt(0).toUpperCase() + explicitCategoryName.slice(1);
+      const { data: newCat } = await supabase.from("categories").insert({ name: cleanName } as any).select("id").single();
+      if (newCat) categoryId = newCat.id;
+    }
+  }
+
+  if (!categoryId) {
+    subSubLoop: for (const cat of tree) {
+      for (const sub of cat.subcategories) {
+        for (const ss of sub.sub_subcategories) {
+          if (ss.name && fuzzyNameMatch(working, ss.name)) {
+            categoryId = cat.id;
+            subcategoryId = sub.id;
+            subSubcategoryId = ss.id;
+            matchedNames.push(ss.name, sub.name, cat.name);
+            break subSubLoop;
+          }
         }
       }
     }
   }
 
-  if (!subSubcategoryId) {
+  if (!categoryId && !subSubcategoryId) {
     subLoop: for (const cat of tree) {
       for (const sub of cat.subcategories) {
         if (sub.name && fuzzyNameMatch(working, sub.name)) {
@@ -431,16 +446,20 @@ export async function parseTaskDraftFromText(rawText: string) {
     }
   }
 
-  if (!categoryId) categoryId = tree[0]?.id || "";
+  if (!categoryId) {
+    if (tree[0]?.id) {
+      categoryId = tree[0].id;
+    } else {
+      const { data: newCat } = await supabase.from("categories").insert({ name: "General" } as any).select("id").single();
+      if (newCat) categoryId = newCat.id;
+    }
+  }
 
-  // Longest names first so "Account 2" doesn't get partially eaten by a
-  // shorter overlapping strip before its own pattern runs.
   for (const nm of [...matchedNames].sort((a, b) => b.length - a.length)) {
     working = stripNameMention(working, nm);
   }
 
-  // --- Context: only captured when explicitly delimited, so we never guess
-  // free-form trailing speech into the context field and corrupt the title ---
+  // --- Context ---
   let context = "";
   const contextMatch = working.match(/\b(?:context|notes?|details?)\s*[:\-]\s*(.+)$/i);
   if (contextMatch) {
@@ -448,20 +467,20 @@ export async function parseTaskDraftFromText(rawText: string) {
     working = working.slice(0, contextMatch.index).trim();
   }
 
-  // --- Whatever's left after every filter above is stripped out is the title ---
-  let name = working
-    .trim()
-    // Leading verb is optional: priority words earlier in the sentence
-    // ("urgent task go to the gym") often leave a bare "task" up front
-    // once "urgent" is stripped, with no create/add/make verb before it.
-    .replace(/^(?:(?:please\s+)?(?:add|create|make|new|start)\s+)?(?:a\s+|an\s+)?task\s*(?:to\s+|called\s+|named\s+|for\s+)?/i, "")
-    .replace(/^remind me to\s+/i, "")
-    .replace(/^i (need|have) to\s+/i, "")
-    .replace(/\s{2,}/g, " ")
-    .trim()
-    .replace(/^[,.\-\s]+|[,.\-\s]+$/g, "")
-    .replace(/\s+(and|with|by|at|on)[,.\s]*$/i, "")
-    .trim();
+  // --- Title ---
+  let name = explicitTaskName;
+  if (!name) {
+    name = working
+      .trim()
+      .replace(/^(?:(?:please\s+)?(?:add|create|make|new|start|set\s+up)\s+)?(?:a\s+|an\s+)?task\s*(?:to\s+|called\s+|named\s+|for\s+)?/i, "")
+      .replace(/^remind me to\s+/i, "")
+      .replace(/^i (need|have) to\s+/i, "")
+      .replace(/\s{2,}/g, " ")
+      .trim()
+      .replace(/^[,.\-\s]+|[,.\-\s]+$/g, "")
+      .replace(/\s+(and|with|by|at|on)[,.\s]*$/i, "")
+      .trim();
+  }
   if (!name) name = rawText.trim();
   name = name.charAt(0).toUpperCase() + name.slice(1);
 
@@ -837,7 +856,47 @@ export async function processAIChatMessage(userMessage: string, history: Array<{
     };
   }
 
-  // Case 3+: General conversation, questions about tasks/habits/notes, and
+  // Case 3: Task Creation command ("make a task in personal named hello Rishant")
+  const isTaskCreateIntent =
+    /^(?:please\s+)?(?:make|create|add|new|schedule|set\s+up)\s+(?:a\s+|an\s+)?(?:task|reminder|todo)\b/i.test(lower) ||
+    /\b(?:make|create|add|schedule)\s+(?:a\s+|an\s+)?(?:task|reminder|todo)\s+(?:in|under|to|for|named|called)\b/i.test(lower) ||
+    /^(?:make|create|add)\s+(?:a\s+)?(?:task|reminder|todo)[:\s]/i.test(lower) ||
+    /\bremind\s+me\s+to\b/i.test(lower);
+
+  if (isTaskCreateIntent) {
+    const draft = await parseTaskDraftFromText(userMessage);
+    let categoryName = "General";
+    if (draft.categoryId) {
+      const { data: cat } = await supabase.from("categories").select("name").eq("id", draft.categoryId).maybeSingle();
+      if (cat?.name) categoryName = cat.name;
+    }
+
+    const reminderDesc = draft.reminderVal === "none" ? "No reminder" : draft.reminderVal === "default" ? "Default reminder" : `${draft.reminderVal} min before`;
+
+    return {
+      reply: `I prepared the task "${draft.name}" for category "${categoryName}" (${draft.priority} priority, ${reminderDesc}). Please confirm execution below to add it to your system.`,
+      executionPlan: [
+        {
+          id: "step-1",
+          tier: "safe",
+          actionName: "create_task",
+          description: `Create task "${draft.name}" in category "${categoryName}" (${draft.priority} priority, ${draft.timeBlock} block, ${reminderDesc}).`,
+          payload: {
+            name: draft.name,
+            categoryId: draft.categoryId,
+            subcategoryId: draft.subcategoryId,
+            subSubcategoryId: draft.subSubcategoryId,
+            priority: draft.priority,
+            scheduledDate: draft.scheduledDate,
+            timeBlock: draft.timeBlock,
+            reminderVal: draft.reminderVal,
+          },
+        },
+      ] as ExecutionStep[],
+    };
+  }
+
+  // Case 4+: General conversation, questions about tasks/habits/notes, and
   // reschedule/status requests we don't yet execute directly — all answered
   // by a real LLM call grounded in the user's actual current data.
   const context = await buildAssistantContext(supabase);
@@ -870,6 +929,51 @@ export async function executePlanSteps(steps: ExecutionStep[]) {
 
   for (const step of steps) {
     let entityId: string | undefined;
+
+    if (step.actionName === "create_task") {
+      const p = step.payload;
+      const name = typeof p.name === "string" ? p.name.trim() : "New Task";
+      let categoryId = typeof p.categoryId === "string" ? p.categoryId : "";
+      if (!categoryId) {
+        const { data: cats } = await supabase.from("categories").select("id").is("deleted_at", null).limit(1);
+        categoryId = cats?.[0]?.id || "";
+      }
+      if (!categoryId) {
+        const { data: newCat } = await supabase.from("categories").insert({ name: "General" } as any).select("id").single();
+        if (newCat) categoryId = newCat.id;
+      }
+
+      const { data: newTask, error } = await supabase
+        .from("tasks")
+        .insert({
+          name,
+          category_id: categoryId,
+          subcategory_id: p.subcategoryId || null,
+          sub_subcategory_id: p.subSubcategoryId || null,
+          priority: p.priority || "low",
+          created_by: "ai_chat",
+        } as any)
+        .select()
+        .single();
+
+      if (error || !newTask) throw new Error(error?.message || "Failed to create task via AI plan.");
+      entityId = newTask.id;
+
+      let reminderOffsets: number[] | null = null;
+      if (p.reminderVal && p.reminderVal !== "none" && p.reminderVal !== "default") {
+        const parsedOffset = parseInt(String(p.reminderVal), 10);
+        if (!isNaN(parsedOffset)) reminderOffsets = [parsedOffset];
+      } else if (p.priority === "high") {
+        reminderOffsets = [10];
+      }
+
+      await supabase.from("task_occurrences").insert({
+        task_id: newTask.id,
+        date: p.scheduledDate || new Date().toISOString().split("T")[0],
+        time_block: p.timeBlock || "morning",
+        reminder_offsets: reminderOffsets,
+      } as any);
+    }
 
     if (step.actionName === "create_category") {
       const name = typeof step.payload.name === "string" ? cleanName(step.payload.name) : "";
