@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { PRIORITY_CONFIG } from "@/lib/time-blocks";
 import { RolledOverBadge } from "@/components/daily-flow/rolled-over-badge";
 import { toggleTaskOccurrenceComplete } from "@/app/(app)/daily-flow-actions";
+import { addTaskToToday } from "@/app/(app)/tasks/actions";
 import type { DailyFlowTaskOccurrence } from "@/app/(app)/daily-flow-actions";
 import type { TimeBlockEnum } from "@/lib/supabase/types";
 
@@ -14,14 +15,18 @@ interface TaskRowProps {
   occurrence: DailyFlowTaskOccurrence;
   isRolledOver?: boolean;
   originalBlock?: TimeBlockEnum;
+  currentDate?: string;
 }
 
-export function TaskRow({ occurrence, isRolledOver, originalBlock }: TaskRowProps) {
+export function TaskRow({ occurrence, isRolledOver, originalBlock, currentDate }: TaskRowProps) {
   const [loading, setLoading] = useState(false);
   const isCompleted = Boolean(occurrence.completed_at);
   const task = occurrence.task;
   const prio = PRIORITY_CONFIG[task.priority] || PRIORITY_CONFIG.medium;
   const catColor = task.category?.color || "#888";
+  
+  const todayStr = new Date().toLocaleDateString('en-CA'); // fallback or rely on server toDateString output format which is YYYY-MM-DD
+  const isPast = currentDate && currentDate < todayStr;
 
   const handleToggle = async () => {
     if (loading) return;
@@ -84,6 +89,26 @@ export function TaskRow({ occurrence, isRolledOver, originalBlock }: TaskRowProp
       </div>
 
       <div className="flex items-center gap-2 shrink-0 text-xs text-muted-foreground max-w-[90px] sm:max-w-none truncate">
+        {isPast && !isCompleted && (
+          <button
+            type="button"
+            disabled={loading}
+            onClick={async () => {
+              setLoading(true);
+              try {
+                await addTaskToToday(task.id, occurrence.time_block);
+                toast.success("Added to today's schedule");
+              } catch (e) {
+                toast.error("Failed to add to today");
+              } finally {
+                setLoading(false);
+              }
+            }}
+            className="hidden group-hover:inline-flex items-center justify-center px-2 py-1 rounded bg-primary/10 text-primary hover:bg-primary/20 font-medium mr-2"
+          >
+            Add to Today
+          </button>
+        )}
         <span className="truncate">{task.category?.name || "Uncategorized"}</span>
       </div>
     </div>

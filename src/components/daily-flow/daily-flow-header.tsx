@@ -1,7 +1,9 @@
 "use client";
 
-import { Eye, EyeOff, Focus, Sparkles } from "lucide-react";
+import { Eye, EyeOff, Focus, Sparkles, ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useRouter } from "next/navigation";
+import { toDateString } from "@/lib/time-blocks";
 
 export interface DailyFlowFilters {
   hideHabits: boolean;
@@ -15,20 +17,55 @@ interface DailyFlowHeaderProps {
   filters: DailyFlowFilters;
   onChange: (filters: DailyFlowFilters) => void;
   completedStats: { done: number; total: number };
+  currentDate: string;
 }
 
-export function DailyFlowHeader({ filters, onChange, completedStats }: DailyFlowHeaderProps) {
+export function DailyFlowHeader({ filters, onChange, completedStats, currentDate }: DailyFlowHeaderProps) {
+  const router = useRouter();
   const toggle = (key: keyof DailyFlowFilters) => {
     onChange({ ...filters, [key]: !filters[key] });
   };
 
   const pct = completedStats.total > 0 ? Math.round((completedStats.done / completedStats.total) * 100) : 0;
 
+  const handlePrevDay = () => {
+    const d = new Date(currentDate);
+    d.setDate(d.getDate() - 1);
+    router.push(`/?date=${toDateString(d)}`);
+  };
+
+  const handleNextDay = () => {
+    const d = new Date(currentDate);
+    d.setDate(d.getDate() + 1);
+    router.push(`/?date=${toDateString(d)}`);
+  };
+
+  const handleToday = () => {
+    router.push(`/`);
+  };
+
+  const isToday = currentDate === toDateString();
+  const dateObj = new Date(currentDate);
+  const dateStrDisplay = isToday ? "Today" : dateObj.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+
   return (
     <div className="flex flex-col gap-4 border-b pb-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Daily Flow</h1>
+          <div className="flex items-center gap-3 mb-1">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">Daily Flow</h1>
+            <div className="flex items-center bg-muted rounded-lg overflow-hidden border">
+              <button onClick={handlePrevDay} className="px-2 py-1 hover:bg-background transition-colors border-r" aria-label="Previous Day">
+                <ChevronLeft className="size-4 text-muted-foreground" />
+              </button>
+              <button onClick={handleToday} className="px-3 py-1 hover:bg-background transition-colors text-xs font-semibold" aria-label="Go to Today">
+                {dateStrDisplay}
+              </button>
+              <button onClick={handleNextDay} className="px-2 py-1 hover:bg-background transition-colors border-l" aria-label="Next Day">
+                <ChevronRight className="size-4 text-muted-foreground" />
+              </button>
+            </div>
+          </div>
           <p className="text-sm text-muted-foreground">
             Execute your day block by block. AI assists, humans decide.
           </p>

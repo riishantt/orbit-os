@@ -70,6 +70,23 @@ export async function ensureTodayOccurrences(dateStr: string = toDateString()) {
       );
     }
   }
+
+  // Automated feature: archive past incomplete tasks
+  const { data: pastUncompletedOccurrences } = await supabase
+    .from("task_occurrences")
+    .select("task_id")
+    .lt("date", dateStr)
+    .is("completed_at", null)
+    .is("deleted_at", null);
+
+  if (pastUncompletedOccurrences && pastUncompletedOccurrences.length > 0) {
+    const taskIds = [...new Set(pastUncompletedOccurrences.map((o) => o.task_id))];
+    await supabase
+      .from("tasks")
+      .update({ archived: true, archived_at: new Date().toISOString() })
+      .in("id", taskIds)
+      .eq("archived", false);
+  }
 }
 
 export async function getDailyFlowData(dateStr: string = toDateString()) {

@@ -24,9 +24,10 @@ interface DailyFlowClientProps {
     habitOccurrences: DailyFlowHabitOccurrence[];
     categories: any[];
   };
+  currentDate: string;
 }
 
-export function DailyFlowClient({ initialData }: DailyFlowClientProps) {
+export function DailyFlowClient({ initialData, currentDate }: DailyFlowClientProps) {
   const [filters, setFilters] = useState<DailyFlowFilters>({
     hideHabits: false,
     hideTasks: false,
@@ -53,6 +54,7 @@ export function DailyFlowClient({ initialData }: DailyFlowClientProps) {
         filters={filters}
         onChange={setFilters}
         completedStats={{ done: completedItems, total: totalItems }}
+        currentDate={currentDate}
       />
 
       {totalItems === 0 ? (
@@ -151,6 +153,7 @@ export function DailyFlowClient({ initialData }: DailyFlowClientProps) {
                         occurrence={item.occ}
                         isRolledOver={item.isRolledOver}
                         originalBlock={item.fromBlock}
+                        currentDate={currentDate}
                       />
                     ))}
                   </TimeBlockSection>

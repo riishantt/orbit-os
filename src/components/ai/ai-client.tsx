@@ -11,9 +11,12 @@ import { AskAiTab } from "@/components/ai/ask-ai-tab";
 import { WeeklyReviewView } from "@/components/briefing/weekly-review-view";
 import { updateSuggestionStatus } from "@/app/(app)/ai/actions";
 import { getOrGenerateWeeklyReview } from "@/app/(app)/briefing/actions";
+import { BriefingClient } from "@/components/briefing/briefing-client";
 
 interface AiClientProps {
   initialSuggestions: any[];
+  initialDaily?: any;
+  initialWeekly?: any;
 }
 
 interface TabItem {
@@ -28,7 +31,7 @@ const TABS: TabItem[] = [
   { id: "suggestions", label: "Coaching & Suggestions", icon: Lightbulb, badge: "Explainable" },
   { id: "ask", label: "Ask AI", icon: Search },
   { id: "insights", label: "Insights", icon: Sparkles },
-  { id: "weekly", label: "Weekly Review", icon: Calendar },
+  { id: "briefing", label: "Briefing & Review", icon: Calendar },
 ];
 
 function InsightsTab({ initialSuggestions }: { initialSuggestions: any[] }) {
@@ -205,35 +208,8 @@ function InsightsTab({ initialSuggestions }: { initialSuggestions: any[] }) {
   );
 }
 
-function WeeklyReviewTab() {
-  const [review, setReview] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    getOrGenerateWeeklyReview()
-      .then((res) => {
-        setReview(res);
-      })
-      .catch(() => {
-        setReview(null);
-      })
-      .finally(() => {
-        setLoading(false);
-      });
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center py-20 text-sm text-muted-foreground">
-        Loading Weekly Review...
-      </div>
-    );
-  }
-
-  return <WeeklyReviewView review={review} />;
-}
-
-export function AiClient({ initialSuggestions }: AiClientProps) {
+export function AiClient({ initialSuggestions, initialDaily, initialWeekly }: AiClientProps) {
   const [activeTab, setActiveTab] = useState("chat");
 
   return (
@@ -285,7 +261,7 @@ export function AiClient({ initialSuggestions }: AiClientProps) {
         {activeTab === "suggestions" && <SuggestionsTab initialSuggestions={initialSuggestions} />}
         {activeTab === "ask" && <AskAiTab />}
         {activeTab === "insights" && <InsightsTab initialSuggestions={initialSuggestions} />}
-        {activeTab === "weekly" && <WeeklyReviewTab />}
+        {activeTab === "briefing" && <BriefingClient initialDaily={initialDaily} initialWeekly={initialWeekly} />}
       </div>
     </div>
   );

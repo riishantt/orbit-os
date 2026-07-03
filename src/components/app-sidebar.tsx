@@ -45,7 +45,6 @@ const NAV_ITEMS = [
   { title: "Habits", url: "/habits", icon: Repeat },
   { title: "Notes", url: "/notes", icon: StickyNote },
   { title: "AI", url: "/ai", icon: Sparkles },
-  { title: "Briefing", url: "/briefing", icon: Newspaper },
   { title: "Trash", url: "/trash", icon: Trash2 },
   { title: "Settings", url: "/settings", icon: Settings },
 ];

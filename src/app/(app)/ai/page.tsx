@@ -1,4 +1,5 @@
 import { getAISuggestions } from "@/app/(app)/ai/actions";
+import { getOrGenerateDailyBriefing, getOrGenerateWeeklyReview } from "@/app/(app)/briefing/actions";
 import { AiClient } from "@/components/ai/ai-client";
 
 export const metadata = {
@@ -6,7 +7,11 @@ export const metadata = {
 };
 
 export default async function AiPage() {
-  const suggestions = await getAISuggestions();
+  const [suggestions, daily, weekly] = await Promise.all([
+    getAISuggestions(),
+    getOrGenerateDailyBriefing(),
+    getOrGenerateWeeklyReview(),
+  ]);
 
-  return <AiClient initialSuggestions={suggestions} />;
+  return <AiClient initialSuggestions={suggestions} initialDaily={daily} initialWeekly={weekly} />;
 }
