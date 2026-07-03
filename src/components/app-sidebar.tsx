@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import {
   CalendarCheck,
+  CalendarDays,
   ListTodo,
   Repeat,
   Sparkles,
@@ -41,6 +42,7 @@ import {
 
 const NAV_ITEMS = [
   { title: "Daily Flow", url: "/", icon: CalendarCheck },
+  { title: "Calendar", url: "/calendar", icon: CalendarDays },
   { title: "Tasks", url: "/tasks", icon: ListTodo },
   { title: "Habits", url: "/habits", icon: Repeat },
   { title: "Notes", url: "/notes", icon: StickyNote },
@@ -120,6 +122,9 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter className="pb-[max(0.5rem,env(safe-area-inset-bottom))] md:pb-2">
+        <div className="text-[10px] text-muted-foreground/50 font-mono uppercase tracking-wider text-center group-data-[collapsible=icon]:hidden mb-1">
+          v1.0.0
+        </div>
         <Button
           type="button"
           variant="ghost"

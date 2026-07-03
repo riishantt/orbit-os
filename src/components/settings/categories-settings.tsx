@@ -135,8 +135,8 @@ export function CategoriesSettings({ initialTree }: CategoriesSettingsProps) {
           initialTree.map((cat) => (
             <Collapsible key={cat.id} defaultOpen className="border rounded-lg p-3 bg-background">
               <div className="flex items-center justify-between gap-2">
-                <CollapsibleTrigger className="flex items-center gap-2 font-semibold text-sm hover:text-primary transition-colors text-left flex-1">
-                  <ChevronRight className="size-4 transition-transform data-[state=open]:rotate-90" />
+                <CollapsibleTrigger className="group flex items-center gap-2 font-semibold text-sm hover:text-primary transition-colors text-left flex-1">
+                  <ChevronRight className="size-4 transition-transform group-data-[state=open]:rotate-90" />
                   <span className="size-3 rounded-full shrink-0" style={{ backgroundColor: cat.color || "#888" }} />
                   <span>{cat.name}</span>
                 </CollapsibleTrigger>
@@ -158,8 +158,8 @@ export function CategoriesSettings({ initialTree }: CategoriesSettingsProps) {
                 {cat.subcategories.map((sub) => (
                   <Collapsible key={sub.id} defaultOpen className="border border-border/40 rounded-md p-2 bg-muted/20">
                     <div className="flex items-center justify-between gap-2">
-                      <CollapsibleTrigger className="flex items-center gap-2 font-medium text-xs hover:text-primary transition-colors text-left flex-1">
-                        <ChevronRight className="size-3.5 transition-transform data-[state=open]:rotate-90" />
+                      <CollapsibleTrigger className="group flex items-center gap-2 font-medium text-xs hover:text-primary transition-colors text-left flex-1">
+                        <ChevronRight className="size-3.5 transition-transform group-data-[state=open]:rotate-90" />
                         <Folder className="size-3.5 text-muted-foreground" />
                         <span>{sub.name}</span>
                       </CollapsibleTrigger>

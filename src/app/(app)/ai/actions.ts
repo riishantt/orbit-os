@@ -248,254 +248,89 @@ const REMINDER_OPTIONS = [0, 5, 10, 15, 30, 60];
 
 // Turns a raw voice/text capture into a full task draft — every field the
 // Add Task modal can hold, not just the name and category.
+
 export async function parseTaskDraftFromText(rawText: string) {
   const supabase = createSupabaseServerClient();
   const { data: settingsRow } = await supabase.from("settings").select("*").maybeSingle();
-  const timeBlockHoursSetting: Record<string, number[]> = (settingsRow?.time_block_hours as any) || {
-    morning: [5, 12],
-    afternoon: [12, 17],
-    evening: [17, 21],
-    night: [21, 5],
-  };
-
-  let working = rawText.trim();
-
-  // --- Extract Explicit Task Name (e.g. named "hello Rishant" / called 'hello Rishant') ---
-  let explicitTaskName: string | null = null;
-  const quotedNameMatch = working.match(/\b(?:named|called|titled)\s+([“"'])(.+?)\1/i);
-  if (quotedNameMatch) {
-    explicitTaskName = quotedNameMatch[2].trim();
-    working = working.replace(quotedNameMatch[0], " ");
-  } else {
-    const unquotedNameMatch = working.match(/\b(?:named|called|titled)\s+(.+?)(?:\s+(?:in|under|to|for|with|at|on|by|priority|reminder)\b|$)/i);
-    if (unquotedNameMatch) {
-      explicitTaskName = unquotedNameMatch[1].trim();
-      working = working.replace(unquotedNameMatch[0], " ");
-    }
-  }
-
-  // --- Extract Explicit Category Mention (e.g. in personal / under work) ---
-  let explicitCategoryName: string | null = null;
-  const explicitCatMatch = working.match(/\b(?:in|under|to|for)\s+(?:category\s+)?([a-zA-Z0-9\s-_]+?)(?:\s+(?:named|called|titled|with|at|on|by|priority|reminder)\b|$)/i);
-  if (explicitCatMatch) {
-    explicitCategoryName = explicitCatMatch[1].trim();
-    working = working.replace(explicitCatMatch[0], " ");
-  }
-
-  // --- Priority ---
-  let priority: "low" | "medium" | "high" = "low";
-  if (/\b(?:with\s+)?(?:high\s+priority|urgent|important)\b/i.test(working)) {
-    priority = "high";
-    working = working.replace(/\b(?:with\s+)?(?:high\s+priority|urgent|important)\b/gi, " ");
-  } else if (/\b(?:with\s+)?(?:medium|normal)\s+priority\b/i.test(working)) {
-    priority = "medium";
-    working = working.replace(/\b(?:with\s+)?(?:medium|normal)\s+priority\b/gi, " ");
-  } else if (/\b(?:with\s+)?low\s+priority\b/i.test(working)) {
-    priority = "low";
-    working = working.replace(/\b(?:with\s+)?low\s+priority\b/gi, " ");
-  }
-
-  // --- Reminder ---
-  let reminderVal = "default";
-  let reminderOffsetMinutes: number | null = null;
-  if (/\b(?:no\s+reminder|don'?t\s+remind\s*(?:me)?|without\s+(?:a\s+)?reminder)\b/i.test(working)) {
-    reminderVal = "none";
-    working = working.replace(/\b(?:no\s+reminder|don'?t\s+remind\s*(?:me)?|without\s+(?:a\s+)?reminder)\b/gi, " ");
-  } else {
-    const reminderPatterns = [
-      /\b(?:remind(?:er)?\s*(?:me)?\s*(?:set\s+)?(?:for\s+|at\s+|to\s+)?)?(\d+)\s*(minute|min|m|hour|hr|h)s?\s*(?:before|prior|early|in\s+advance)\b/i,
-      /\b(?:set\s+)?(?:a\s+)?(\d+)\s*(minute|min|m|hour|hr|h)s?\s*(?:before\s+)?remind(?:er)?\b/i,
-      /\b(?:with\s+)?(?:a\s+)?(?:reminder\s+of\s+|reminder\s+)?(\d+)\s*(minute|min|m|hour|hr|h)s?\b/i,
-      /\bremind(?:er)?\s*(?:me)?\s*(?:in\s+|at\s+|for\s+)?(\d+)\s*(minute|min|m|hour|hr|h)s?\b/i,
-      /\b(\d+)\s*(minute|min|hour|hr)s?\s+before\b/i,
-    ];
-
-    for (const pattern of reminderPatterns) {
-      const match = working.match(pattern);
-      if (match) {
-        let mins = parseInt(match[1], 10);
-        const unit = match[2].toLowerCase();
-        if (unit.startsWith("h")) mins *= 60;
-        reminderOffsetMinutes = mins;
-        reminderVal = String(mins);
-        working = working.replace(match[0], " ");
-        break;
-      }
-    }
-
-    if (reminderOffsetMinutes === null && /\b(?:remind\s+me|with\s+(?:a\s+)?reminder)\b/i.test(working)) {
-      reminderVal = "10";
-      working = working.replace(/\b(?:remind\s+me|with\s+(?:a\s+)?reminder)\b/gi, " ");
-    }
-  }
-
-  // --- Due time, e.g. "at 5pm" / "at 5:30 pm" / "by 17:00" ---
-  let dueHour: string | undefined;
-  let dueMinute: string | undefined;
-  const timeMatch = working.match(/\b(?:at|by)\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/i);
-  if (timeMatch) {
-    let hour = parseInt(timeMatch[1], 10);
-    const minute = timeMatch[2] ? parseInt(timeMatch[2], 10) : 0;
-    const meridiem = timeMatch[3]?.toLowerCase();
-    if (meridiem === "pm" && hour < 12) hour += 12;
-    if (meridiem === "am" && hour === 12) hour = 0;
-    if (hour >= 0 && hour <= 23) {
-      dueHour = hour.toString().padStart(2, "0");
-      dueMinute = minute.toString().padStart(2, "0");
-    }
-    working = working.replace(timeMatch[0], " ");
-  }
-
-  // --- Time block ---
-  let timeBlock: "morning" | "afternoon" | "evening" | "night" = getCurrentTimeBlock(timeBlockHoursSetting);
-  const timeBlockMatch = working.match(/\b(morning|afternoon|evening|night)\b/i);
-  if (timeBlockMatch) {
-    timeBlock = timeBlockMatch[1].toLowerCase() as typeof timeBlock;
-    working = working.replace(timeBlockMatch[0], " ");
-  }
-
-  // --- Date ---
-  const targetDate = new Date();
-  if (/\b(?:by\s+|on\s+)?tomorrow\b/i.test(working)) {
-    targetDate.setDate(targetDate.getDate() + 1);
-    working = working.replace(/\b(?:by\s+|on\s+)?tomorrow\b/gi, " ");
-  } else if (/\b(?:by\s+|on\s+)?today\b/i.test(working)) {
-    working = working.replace(/\b(?:by\s+|on\s+)?today\b/gi, " ");
-  } else {
-    const dayMatch = working.match(/\b(?:by\s+|on\s+)?(next\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i);
-    const inDaysMatch = working.match(/\bin\s+(\d+)\s+days?\b/i);
-    if (dayMatch) {
-      const wantsNextWeek = !!dayMatch[1];
-      const targetDayIdx = DAY_NAMES.indexOf(dayMatch[2].toLowerCase());
-      let diff = (targetDayIdx - targetDate.getDay() + 7) % 7;
-      if (diff === 0 || wantsNextWeek) diff += 7;
-      targetDate.setDate(targetDate.getDate() + diff);
-      working = working.replace(dayMatch[0], " ");
-    } else if (inDaysMatch) {
-      targetDate.setDate(targetDate.getDate() + parseInt(inDaysMatch[1], 10));
-      working = working.replace(inDaysMatch[0], " ");
-    }
-  }
-  const scheduledDate = targetDate.toISOString().split("T")[0];
-
-  // --- Category / subcategory resolution ---
+  
   const tree = await getCategoryTree();
+  const today = new Date();
+  
+  // Try to use AI if API key is set
+  const apiKey = settingsRow?.openrouter_api_key;
+  if (apiKey) {
+    const model = settingsRow?.openrouter_model_id || "nvidia/nemotron-3-ultra-550b-a55b:free";
+    const systemPrompt = `You are a voice-to-task parsing assistant. Your job is to extract task details precisely from a noisy voice transcript.
+
+Current Date: ${today.toISOString().split("T")[0]}
+Available Categories: ${JSON.stringify(tree.map(c => ({id: c.id, name: c.name})))}
+
+Rules for extracting fields from transcript:
+1. "name": The core actionable task name ONLY (strip out words related to time, category, priority, or reminders).
+2. "categoryId": Find the best matching category ID from the list. If none matches well, leave blank.
+3. "priority": "low", "medium", or "high".
+4. "reminderVal": "none", "default", or minutes as string (e.g., "10", "30", "60").
+5. "dueHour": (00-23) and "dueMinute" (00-59) as strings if a specific time is mentioned.
+6. "timeBlock": "morning", "afternoon", "evening", or "night".
+7. "scheduledDate": YYYY-MM-DD. Default to today if not specified.
+8. "context": Any extra notes, instructions, or things that aren't the task name.
+
+Return ONLY a valid JSON object with the above keys. No markdown or explanation.`;
+    
+    try {
+      const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${apiKey}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          model,
+          response_format: { type: "json_object" },
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: `Transcript: "${rawText}"` }
+          ]
+        })
+      });
+      const data = await res.json();
+      const reply = data?.choices?.[0]?.message?.content;
+      if (reply) {
+        const parsed = JSON.parse(reply.replace(/```json/g, '').replace(/```/g, '').trim());
+        return {
+          name: parsed.name || rawText.trim(),
+          categoryId: parsed.categoryId || "",
+          subcategoryId: parsed.subcategoryId || "",
+          subSubcategoryId: parsed.subSubcategoryId || "",
+          priority: parsed.priority || "low",
+          scheduledDate: parsed.scheduledDate || today.toISOString().split("T")[0],
+          timeBlock: parsed.timeBlock || "morning",
+          dueHour: parsed.dueHour || "09",
+          dueMinute: parsed.dueMinute || "00",
+          reminderVal: parsed.reminderVal || "default",
+          context: parsed.context || ""
+        };
+      }
+    } catch(e) {
+      console.error("AI parse failed, falling back to basic extraction", e);
+    }
+  }
+
+  // Fallback if AI fails or no key
   let categoryId = "";
-  let subcategoryId = "";
-  let subSubcategoryId = "";
-  const matchedNames: string[] = [];
-
-  // Check explicitCategoryName first
-  if (explicitCategoryName) {
-    for (const cat of tree) {
-      if (cat.name?.toLowerCase() === explicitCategoryName.toLowerCase()) {
-        categoryId = cat.id;
-        break;
-      }
-      for (const sub of cat.subcategories) {
-        if (sub.name?.toLowerCase() === explicitCategoryName.toLowerCase()) {
-          categoryId = cat.id;
-          subcategoryId = sub.id;
-          break;
-        }
-      }
-    }
-
-    if (!categoryId) {
-      // Auto-create category if requested option
-      const cleanName = explicitCategoryName.charAt(0).toUpperCase() + explicitCategoryName.slice(1);
-      const { data: newCat } = await supabase.from("categories").insert({ name: cleanName } as any).select("id").single();
-      if (newCat) categoryId = newCat.id;
-    }
-  }
-
-  if (!categoryId) {
-    subSubLoop: for (const cat of tree) {
-      for (const sub of cat.subcategories) {
-        for (const ss of sub.sub_subcategories) {
-          if (ss.name && fuzzyNameMatch(working, ss.name)) {
-            categoryId = cat.id;
-            subcategoryId = sub.id;
-            subSubcategoryId = ss.id;
-            matchedNames.push(ss.name, sub.name, cat.name);
-            break subSubLoop;
-          }
-        }
-      }
-    }
-  }
-
-  if (!categoryId && !subSubcategoryId) {
-    subLoop: for (const cat of tree) {
-      for (const sub of cat.subcategories) {
-        if (sub.name && fuzzyNameMatch(working, sub.name)) {
-          categoryId = cat.id;
-          subcategoryId = sub.id;
-          matchedNames.push(sub.name, cat.name);
-          break subLoop;
-        }
-      }
-    }
-  }
-
-  if (!categoryId) {
-    const cat = tree.find((c) => c.name && fuzzyNameMatch(working, c.name, true));
-    if (cat) {
-      categoryId = cat.id;
-      matchedNames.push(cat.name);
-    }
-  }
-
-  if (!categoryId) {
-    if (tree[0]?.id) {
-      categoryId = tree[0].id;
-    } else {
-      const { data: newCat } = await supabase.from("categories").insert({ name: "General" } as any).select("id").single();
-      if (newCat) categoryId = newCat.id;
-    }
-  }
-
-  for (const nm of [...matchedNames].sort((a, b) => b.length - a.length)) {
-    working = stripNameMention(working, nm);
-  }
-
-  // --- Context ---
-  let context = "";
-  const contextMatch = working.match(/\b(?:context|notes?|details?)\s*[:\-]\s*(.+)$/i);
-  if (contextMatch) {
-    context = contextMatch[1].trim();
-    working = working.slice(0, contextMatch.index).trim();
-  }
-
-  // --- Title ---
-  let name = explicitTaskName;
-  if (!name) {
-    name = working
-      .trim()
-      .replace(/^(?:(?:please\s+)?(?:add|create|make|new|start|set\s+up)\s+)?(?:a\s+|an\s+)?task\s*(?:to\s+|called\s+|named\s+|for\s+)?/i, "")
-      .replace(/^remind me to\s+/i, "")
-      .replace(/^i (need|have) to\s+/i, "")
-      .replace(/\s{2,}/g, " ")
-      .trim()
-      .replace(/^[,.\-\s]+|[,.\-\s]+$/g, "")
-      .replace(/\s+(and|with|by|at|on)[,.\s]*$/i, "")
-      .trim();
-  }
-  if (!name) name = rawText.trim();
-  name = name.charAt(0).toUpperCase() + name.slice(1);
-
+  if (tree.length > 0) categoryId = tree[0].id;
   return {
-    name,
+    name: rawText.trim(),
     categoryId,
-    subcategoryId,
-    subSubcategoryId,
-    priority,
-    scheduledDate,
-    timeBlock,
-    dueHour: dueHour ?? "09",
-    dueMinute: dueMinute ?? "00",
-    reminderVal,
-    context,
+    subcategoryId: "",
+    subSubcategoryId: "",
+    priority: "low" as const,
+    scheduledDate: today.toISOString().split("T")[0],
+    timeBlock: "morning" as const,
+    dueHour: "09",
+    dueMinute: "00",
+    reminderVal: "default",
+    context: "",
   };
 }
 
@@ -716,6 +551,11 @@ async function buildAssistantContext(supabase: ReturnType<typeof createSupabaseS
     })
     .join("\n") || "No habits configured yet";
 
+  const catsRes2 = await getCategoryTree();
+  const catTreeLines = catsRes2.map(c => 
+    `- ${c.name} (Subcategories: ${c.subcategories.map((s:any) => s.name).join(', ') || 'None'})`
+  ).join('\n') || "None yet";
+
   const noteLines = notes
     .map((n) => `- [${n.status}] ${n.content.slice(0, 140)}`)
     .join("\n") || "No notes";
@@ -734,8 +574,10 @@ ${habitLines}
 RECENT NOTES (up to 8):
 ${noteLines}
 
-CATEGORIES: ${cats.map((c) => c.name).join(", ") || "None yet"}`;
+CATEGORIES AND SUBCATEGORIES:
+${catTreeLines}`;
 }
+
 
 async function callOpenRouterChat(
   apiKey: string,
@@ -744,10 +586,55 @@ async function callOpenRouterChat(
   history: Array<{ role: string; content: string }>,
   userMessage: string
 ) {
-  const systemPrompt = `You are Orbit AI, a personal life-operating-system assistant embedded in the user's task/habit/notes app. You have real, live access to their data below — always answer using it, never invent numbers or tasks that aren't listed. Be concise, direct, and conversational (a few sentences, not a report). If asked to do something the app can't yet execute directly through you (like rescheduling a specific task), say so plainly and suggest they do it from the relevant page, rather than pretending to have done it.
-
+  const systemPrompt = `You are Orbit AI, a personal life-operating-system assistant. You have real, live access to their data below.
 CURRENT DATA SNAPSHOT:
-${context}`;
+${context}
+
+You have tools to manage the database (categories, tasks). 
+Use them when the user asks to create, delete, list, or schedule items.
+If the user asks a query about the database, answer it based on the CURRENT DATA SNAPSHOT or use tools if necessary.`;
+
+  const tools = [
+    {
+      type: "function",
+      function: {
+        name: "manage_category",
+        description: "Create or delete a category, subcategory, or sub-subcategory.",
+        parameters: {
+          type: "object",
+          properties: {
+            action: { type: "string", enum: ["create", "delete"] },
+            level: { type: "string", enum: ["category", "subcategory", "sub-subcategory"] },
+            name: { type: "string" },
+            parentName: { type: "string", description: "Parent name if creating a subcategory" }
+          },
+          required: ["action", "level", "name"]
+        }
+      }
+    },
+    {
+      type: "function",
+      function: {
+        name: "schedule_task",
+        description: "Create and schedule a task.",
+        parameters: {
+          type: "object",
+          properties: {
+            name: { type: "string" },
+            categoryName: { type: "string" },
+            priority: { type: "string", enum: ["low", "medium", "high"] },
+            scheduledDate: { type: "string", description: "YYYY-MM-DD" },
+            timeBlock: { type: "string", enum: ["morning", "afternoon", "evening", "night"] },
+            dueHour: { type: "string" },
+            dueMinute: { type: "string" },
+            reminderVal: { type: "string" },
+            context: { type: "string" }
+          },
+          required: ["name"]
+        }
+      }
+    }
+  ];
 
   const messages = [
     { role: "system", content: systemPrompt },
@@ -767,8 +654,9 @@ ${context}`;
     body: JSON.stringify({
       model,
       messages,
+      tools,
       temperature: 0.4,
-      max_tokens: 500,
+      max_tokens: 1000,
     }),
   });
 
@@ -778,146 +666,85 @@ ${context}`;
   }
 
   const data = await res.json();
-  const reply = data?.choices?.[0]?.message?.content;
-  if (!reply) throw new Error("OpenRouter returned no reply");
-  return reply as string;
+  return data?.choices?.[0]?.message;
 }
+
+
 
 export async function processAIChatMessage(userMessage: string, history: Array<{ role: string; content: string }>) {
   const supabase = createSupabaseServerClient();
   const { data: settings } = await supabase.from("settings").select("*").maybeSingle();
 
-  const lower = userMessage.toLowerCase();
-  const categoryIntent = parseCategoryCreationIntent(userMessage);
-
-  // Structural/destructive commands are handled deterministically (no LLM
-  // needed, and we don't want an LLM improvising a database mutation).
-  // Everything else is answered by a real LLM call grounded in live data below.
-
-  // Case 1: Destructive command ("delete project", "remove category", "archive everything")
-  if (lower.includes("delete") && (lower.includes("category") || lower.includes("project"))) {
-    return {
-      reply: "Deleting a category is a destructive action. Please review the impact summary below or choose to archive instead.",
-      executionPlan: [
-        {
-          id: "step-1",
-          tier: "destructive",
-          actionName: "delete_category",
-          description: "Review the selected category and move its linked items to Trash only after confirmation.",
-          payload: { requiresCategorySelection: true },
-        },
-      ] as ExecutionStep[],
-    };
-  }
-
-  // Case 2: Structural command ("create project", "move tasks", "rename category")
-  if (categoryIntent) {
-    const steps: ExecutionStep[] = [];
-
-    if (categoryIntent.type === "category") {
-      steps.push({
-        id: "step-1",
-        tier: "structural",
-        actionName: "create_category",
-        description: `Create top-level category "${categoryIntent.name}".`,
-        payload: { name: categoryIntent.name },
-      });
-    } else if (categoryIntent.parentName) {
-      const parent = await findCategoryByName(supabase, categoryIntent.parentName);
-      if (!parent) {
-        steps.push({
-          id: "step-1",
-          tier: "structural",
-          actionName: "create_category",
-          description: `Create parent category "${categoryIntent.parentName}".`,
-          payload: { name: categoryIntent.parentName },
-        });
-      }
-      steps.push({
-        id: "step-2",
-        tier: "structural",
-        actionName: "create_subcategory",
-        description: `Create subcategory "${categoryIntent.name}" under "${categoryIntent.parentName}".`,
-        payload: { name: categoryIntent.name, parentName: categoryIntent.parentName },
-      });
-    } else {
-      steps.push({
-        id: "step-1",
-        tier: "structural",
-        actionName: "create_subcategory",
-        description: `Choose a parent category, then create subcategory "${categoryIntent.name}".`,
-        payload: { name: categoryIntent.name, requiresParentCategory: true },
-      });
-    }
-
-    return {
-      reply: "I prepared the category change. Confirm it and I will apply it to Orbit.",
-      executionPlan: steps,
-    };
-  }
-
-  // Case 3: Task Creation command ("make a task in personal named hello Rishant")
-  const isTaskCreateIntent =
-    /^(?:please\s+)?(?:make|create|add|new|schedule|set\s+up)\s+(?:a\s+|an\s+)?(?:task|reminder|todo)\b/i.test(lower) ||
-    /\b(?:make|create|add|schedule)\s+(?:a\s+|an\s+)?(?:task|reminder|todo)\s+(?:in|under|to|for|named|called)\b/i.test(lower) ||
-    /^(?:make|create|add)\s+(?:a\s+)?(?:task|reminder|todo)[:\s]/i.test(lower) ||
-    /\bremind\s+me\s+to\b/i.test(lower);
-
-  if (isTaskCreateIntent) {
-    const draft = await parseTaskDraftFromText(userMessage);
-    let categoryName = "General";
-    if (draft.categoryId) {
-      const { data: cat } = await supabase.from("categories").select("name").eq("id", draft.categoryId).maybeSingle();
-      if (cat?.name) categoryName = cat.name;
-    }
-
-    const reminderDesc = draft.reminderVal === "none" ? "No reminder" : draft.reminderVal === "default" ? "Default reminder" : `${draft.reminderVal} min before`;
-
-    return {
-      reply: `I prepared the task "${draft.name}" for category "${categoryName}" (${draft.priority} priority, ${reminderDesc}). Please confirm execution below to add it to your system.`,
-      executionPlan: [
-        {
-          id: "step-1",
-          tier: "safe",
-          actionName: "create_task",
-          description: `Create task "${draft.name}" in category "${categoryName}" (${draft.priority} priority, ${draft.timeBlock} block, ${reminderDesc}).`,
-          payload: {
-            name: draft.name,
-            categoryId: draft.categoryId,
-            subcategoryId: draft.subcategoryId,
-            subSubcategoryId: draft.subSubcategoryId,
-            priority: draft.priority,
-            scheduledDate: draft.scheduledDate,
-            timeBlock: draft.timeBlock,
-            reminderVal: draft.reminderVal,
-          },
-        },
-      ] as ExecutionStep[],
-    };
-  }
-
-  // Case 4+: General conversation, questions about tasks/habits/notes, and
-  // reschedule/status requests we don't yet execute directly — all answered
-  // by a real LLM call grounded in the user's actual current data.
   const context = await buildAssistantContext(supabase);
   const apiKey = settings?.openrouter_api_key;
   const model = settings?.openrouter_model_id || "nvidia/nemotron-3-ultra-550b-a55b:free";
 
   if (!apiKey) {
     return {
-      reply:
-        "I can see your real task, habit, and note data, but I need an OpenRouter API key to have a full conversation about it — add one in Settings > Integrations. Here's what I can see right now:\n\n" +
-        context,
+      reply: "I need an OpenRouter API key to have a full conversation about your data.",
       executionPlan: null,
     };
   }
 
   try {
-    const reply = await callOpenRouterChat(apiKey, model, context, history, userMessage);
-    return { reply, executionPlan: null };
+    const message = await callOpenRouterChat(apiKey, model, context, history, userMessage);
+    
+    if (message.tool_calls && message.tool_calls.length > 0) {
+      const steps: ExecutionStep[] = [];
+      let stepId = 1;
+      let replyText = "I have prepared the following actions for you to confirm:";
+      
+      for (const call of message.tool_calls) {
+        if (call.function.name === "manage_category") {
+          const args = JSON.parse(call.function.arguments);
+          if (args.action === "create") {
+            steps.push({
+              id: `step-${stepId++}`,
+              tier: "structural",
+              actionName: args.level === "category" ? "create_category" : "create_subcategory",
+              description: `Create ${args.level} "${args.name}".`,
+              payload: { name: args.name, parentName: args.parentName },
+            });
+          } else if (args.action === "delete") {
+            steps.push({
+              id: `step-${stepId++}`,
+              tier: "destructive",
+              actionName: "delete_category",
+              description: `Delete ${args.level} "${args.name}".`,
+              payload: { name: args.name, requiresCategorySelection: true },
+            });
+          }
+        } else if (call.function.name === "schedule_task") {
+          const args = JSON.parse(call.function.arguments);
+          let categoryId = "";
+          if (args.categoryName) {
+            const cat = await findCategoryByName(supabase, args.categoryName);
+            if (cat) categoryId = cat.id;
+          }
+          steps.push({
+            id: `step-${stepId++}`,
+            tier: "safe",
+            actionName: "create_task",
+            description: `Create task "${args.name}".`,
+            payload: {
+              name: args.name,
+              categoryId: categoryId,
+              priority: args.priority || "low",
+              scheduledDate: args.scheduledDate,
+              timeBlock: args.timeBlock || "morning",
+              reminderVal: args.reminderVal,
+            },
+          });
+        }
+      }
+      
+      return { reply: message.content || replyText, executionPlan: steps };
+    }
+    
+    return { reply: message.content || "Done.", executionPlan: null };
   } catch (err) {
     return {
-      reply: `I hit an error talking to the AI model (${err instanceof Error ? err.message : "unknown error"}). Your data is fine — this is just a connectivity issue with OpenRouter. Try again in a moment, or check your API key in Settings > Integrations.`,
+      reply: `I hit an error talking to the AI model. ${err}`,
       executionPlan: null,
     };
   }
@@ -1047,6 +874,30 @@ export async function executePlanSteps(steps: ExecutionStep[]) {
 
         if (error || !data) throw new Error(error?.message || "Failed to create subcategory.");
         entityId = data.id;
+      }
+    }
+
+    if (step.actionName === "delete_category") {
+      const name = typeof step.payload.name === "string" ? cleanName(step.payload.name) : "";
+      if (!name) throw new Error("Category name is required to delete.");
+      
+      const existing = await findCategoryByName(supabase, name);
+      if (existing) {
+        await softDeleteEntity(supabase, { table: "categories", id: existing.id, nameSnapshot: existing.name, deletedBy: "ai_chat" });
+        entityId = existing.id;
+      } else {
+        // Might be a subcategory? Let's check subcategories
+        const { data: existingSub } = await supabase.from("subcategories").select("id, name").is("deleted_at", null).ilike("name", name).limit(1).maybeSingle();
+        if (existingSub) {
+           await softDeleteEntity(supabase, { table: "subcategories", id: existingSub.id, nameSnapshot: existingSub.name, deletedBy: "ai_chat" });
+           entityId = existingSub.id;
+        } else {
+           const { data: existingSubSub } = await supabase.from("sub_subcategories").select("id, name").is("deleted_at", null).ilike("name", name).limit(1).maybeSingle();
+           if (existingSubSub) {
+             await softDeleteEntity(supabase, { table: "sub_subcategories", id: existingSubSub.id, nameSnapshot: existingSubSub.name, deletedBy: "ai_chat" });
+             entityId = existingSubSub.id;
+           }
+        }
       }
     }
 

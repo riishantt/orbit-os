@@ -29,6 +29,7 @@ import { ActivityLogSettings } from "@/components/settings/activity-log-settings
 import { NotificationsSettings } from "@/components/settings/notifications-settings";
 import { AppearanceSettings } from "@/components/settings/appearance-settings";
 import { GeneralSettings } from "@/components/settings/general-settings";
+import { BackupSettings } from "@/components/settings/backup-settings";
 import type { CategoryTreeItem } from "@/app/(app)/tasks/actions";
 import type { SystemStats } from "@/app/(app)/settings/integrations-actions";
 
@@ -62,7 +63,7 @@ const TABS: TabItem[] = [
   { id: "notifications", label: "Notifications", icon: Bell },
   { id: "general", label: "General", icon: SettingsIcon },
   { id: "appearance", label: "Appearance", icon: Palette },
-  { id: "backup", label: "Backup & Export", icon: HardDriveDownload, phase: "Coming Soon" },
+  { id: "backup", label: "Backup & Export", icon: HardDriveDownload },
 ];
 
 function TabFallback() {
@@ -195,6 +196,7 @@ export function SettingsClient({
           {activeTab === "general" && (
             <GeneralSettings onNavigateToSecurity={() => setActiveTab("security")} />
           )}
+          {activeTab === "backup" && <BackupSettings />}
 
           {activeTab !== "dashboard" &&
             activeTab !== "activity" &&
@@ -206,6 +208,7 @@ export function SettingsClient({
             activeTab !== "memory" &&
             activeTab !== "notifications" &&
             activeTab !== "appearance" &&
+            activeTab !== "backup" &&
             activeTab !== "general" && (
               <Empty className="py-20 border rounded-xl bg-card/40">
                 <div className="flex flex-col items-center text-center gap-2 max-w-sm">

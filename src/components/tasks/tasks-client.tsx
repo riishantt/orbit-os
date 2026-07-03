@@ -1,9 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { LayoutList, Columns3, Archive } from "lucide-react";
+import { LayoutList, Columns3, Archive, ChevronLeft, ChevronRight, Loader2, Calendar as CalendarIcon, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useRouter } from "next/navigation";
+import { useTransition } from "react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { toDateString } from "@/lib/time-blocks";
 import { CategoryPicker } from "@/components/tasks/category-picker";
 import { TaskListView } from "@/components/tasks/task-list-view";
 import { TaskKanbanView } from "@/components/tasks/task-kanban-view";
@@ -13,20 +18,62 @@ import type { CategoryTreeItem } from "@/app/(app)/tasks/actions";
 interface TasksClientProps {
   categories: CategoryTreeItem[];
   allTasks: any[];
+  selectedDate?: string;
 }
 
-export function TasksClient({ categories, allTasks }: TasksClientProps) {
+export function TasksClient({ categories, allTasks, selectedDate }: TasksClientProps) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [view, setView] = useState<"column" | "kanban">("column");
   const [showArchived, setShowArchived] = useState(false);
 
-  // 3-level Category drill-down state. Defaults to null (no filter, every
-  // category's tasks visible) — defaulting this to categories[0] previously
-  // made tasks in any other category silently disappear from both the list
-  // and Kanban views. Removing the "All Categories" *option* just means
-  // there's no button to explicitly return to this state after narrowing.
+  // 3-level Category drill-down state.
   const [selectedCatId, setSelectedCatId] = useState<string | null>(null);
   const [selectedSubcatId, setSelectedSubcatId] = useState<string | null>(null);
   const [selectedSubSubcatId, setSelectedSubSubcatId] = useState<string | null>(null);
+
+  const handlePrevDay = () => {
+    startTransition(() => {
+      const d = selectedDate ? new Date(selectedDate) : new Date();
+      d.setDate(d.getDate() - 1);
+      router.push(`/tasks?date=${toDateString(d)}`);
+    });
+  };
+
+  const handleNextDay = () => {
+    startTransition(() => {
+      const d = selectedDate ? new Date(selectedDate) : new Date();
+      d.setDate(d.getDate() + 1);
+      router.push(`/tasks?date=${toDateString(d)}`);
+    });
+  };
+
+  const handleToday = () => {
+    setCalendarOpen(false);
+    startTransition(() => {
+      router.push(`/tasks?date=${toDateString()}`);
+    });
+  };
+
+  const handleDateSelect = (d: Date | undefined) => {
+    if (!d) return;
+    setCalendarOpen(false);
+    startTransition(() => {
+      router.push(`/tasks?date=${toDateString(d)}`);
+    });
+  };
+
+  const clearDate = () => {
+    startTransition(() => {
+      router.push(`/tasks`);
+    });
+  };
+
+  const displayDateObj = selectedDate ? new Date(selectedDate) : new Date();
+  const adjustedDisplayDateObj = new Date(displayDateObj.getTime() + displayDateObj.getTimezoneOffset() * 60000);
+  const isToday = selectedDate === toDateString();
+  const dateStrDisplay = isToday ? "Today" : selectedDate ? adjustedDisplayDateObj.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : "All Time";
 
   // Filter tasks
   const filteredTasks = allTasks.filter((task) => {
@@ -34,6 +81,7 @@ export function TasksClient({ categories, allTasks }: TasksClientProps) {
     if (selectedCatId && task.category_id !== selectedCatId) return false;
     if (selectedSubcatId && task.subcategory_id !== selectedSubcatId) return false;
     if (selectedSubSubcatId && task.sub_subcategory_id !== selectedSubSubcatId) return false;
+    if (selectedDate && (!task.task_occurrences || !task.task_occurrences.some((o: any) => o.date === selectedDate))) return false;
     return true;
   });
 
@@ -42,7 +90,49 @@ export function TasksClient({ categories, allTasks }: TasksClientProps) {
       {/* Header Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Tasks</h1>
+          <div className="flex items-center gap-3 mb-1">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">Tasks</h1>
+            <div className="flex items-center bg-muted rounded-lg overflow-hidden border">
+              <button disabled={isPending} onClick={handlePrevDay} className="px-2 py-1 hover:bg-background transition-colors border-r disabled:opacity-50" aria-label="Previous Day">
+                <ChevronLeft className="size-4 text-muted-foreground" />
+              </button>
+              
+              <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
+                <PopoverTrigger asChild>
+                  <button disabled={isPending} className="px-3 py-1 hover:bg-background transition-colors text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50" aria-label="Select Date">
+                    {isPending && <Loader2 className="size-3 animate-spin text-muted-foreground" />}
+                    {dateStrDisplay}
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="center">
+                  <Calendar
+                    mode="single"
+                    selected={adjustedDisplayDateObj}
+                    onSelect={handleDateSelect}
+                    initialFocus
+                  />
+                  <div className="p-2 border-t flex flex-col gap-2">
+                    <Button variant="ghost" size="sm" onClick={handleToday} className="w-full text-xs">
+                      Go to Today
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={clearDate} className="w-full text-xs text-muted-foreground">
+                      Clear Date Filter
+                    </Button>
+                  </div>
+                </PopoverContent>
+              </Popover>
+
+              <button disabled={isPending} onClick={handleNextDay} className="px-2 py-1 hover:bg-background transition-colors border-l disabled:opacity-50" aria-label="Next Day">
+                <ChevronRight className="size-4 text-muted-foreground" />
+              </button>
+
+              {selectedDate && (
+                <button disabled={isPending} onClick={clearDate} className="px-2 py-1 hover:bg-destructive/10 hover:text-destructive transition-colors border-l text-muted-foreground disabled:opacity-50" title="Clear Date Filter">
+                  <X className="size-4" />
+                </button>
+              )}
+            </div>
+          </div>
           <p className="text-sm text-muted-foreground">
             Manage your action items across categories and schedule them into your daily flow.
           </p>

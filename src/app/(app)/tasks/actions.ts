@@ -103,7 +103,8 @@ export async function getAllTasksForKanban() {
       *,
       category:categories(id, name, color),
       subcategory:subcategories(id, name, color),
-      sub_subcategory:sub_subcategories(id, name, color)
+      sub_subcategory:sub_subcategories(id, name, color),
+      task_occurrences(id, date, completed_at, time_block)
     `)
     .is("deleted_at", null);
 

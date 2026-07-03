@@ -1,9 +1,12 @@
 "use client";
 
-import { Eye, EyeOff, Focus, Sparkles, ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
+import { Eye, EyeOff, Focus, Sparkles, ChevronLeft, ChevronRight, CalendarDays, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { toDateString } from "@/lib/time-blocks";
+import { useTransition, useState } from "react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 
 export interface DailyFlowFilters {
   hideHabits: boolean;
@@ -22,6 +25,8 @@ interface DailyFlowHeaderProps {
 
 export function DailyFlowHeader({ filters, onChange, completedStats, currentDate }: DailyFlowHeaderProps) {
   const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const toggle = (key: keyof DailyFlowFilters) => {
     onChange({ ...filters, [key]: !filters[key] });
   };
@@ -29,24 +34,40 @@ export function DailyFlowHeader({ filters, onChange, completedStats, currentDate
   const pct = completedStats.total > 0 ? Math.round((completedStats.done / completedStats.total) * 100) : 0;
 
   const handlePrevDay = () => {
-    const d = new Date(currentDate);
-    d.setDate(d.getDate() - 1);
-    router.push(`/?date=${toDateString(d)}`);
+    startTransition(() => {
+      const d = new Date(currentDate);
+      d.setDate(d.getDate() - 1);
+      router.push(`/?date=${toDateString(d)}`);
+    });
   };
 
   const handleNextDay = () => {
-    const d = new Date(currentDate);
-    d.setDate(d.getDate() + 1);
-    router.push(`/?date=${toDateString(d)}`);
+    startTransition(() => {
+      const d = new Date(currentDate);
+      d.setDate(d.getDate() + 1);
+      router.push(`/?date=${toDateString(d)}`);
+    });
   };
 
   const handleToday = () => {
-    router.push(`/`);
+    startTransition(() => {
+      router.push(`/`);
+    });
+  };
+
+  const handleDateSelect = (d: Date | undefined) => {
+    if (!d) return;
+    setCalendarOpen(false);
+    startTransition(() => {
+      router.push(`/?date=${toDateString(d)}`);
+    });
   };
 
   const isToday = currentDate === toDateString();
   const dateObj = new Date(currentDate);
-  const dateStrDisplay = isToday ? "Today" : dateObj.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  // Re-adjust for local timezone if it drifted due to 00:00:00 UTC parsing
+  const displayDateObj = new Date(dateObj.getTime() + dateObj.getTimezoneOffset() * 60000);
+  const dateStrDisplay = isToday ? "Today" : displayDateObj.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 
   return (
     <div className="flex flex-col gap-4 border-b pb-4">
@@ -55,13 +76,33 @@ export function DailyFlowHeader({ filters, onChange, completedStats, currentDate
           <div className="flex items-center gap-3 mb-1">
             <h1 className="text-2xl font-bold tracking-tight text-foreground">Daily Flow</h1>
             <div className="flex items-center bg-muted rounded-lg overflow-hidden border">
-              <button onClick={handlePrevDay} className="px-2 py-1 hover:bg-background transition-colors border-r" aria-label="Previous Day">
+              <button disabled={isPending} onClick={handlePrevDay} className="px-2 py-1 hover:bg-background transition-colors border-r disabled:opacity-50" aria-label="Previous Day">
                 <ChevronLeft className="size-4 text-muted-foreground" />
               </button>
-              <button onClick={handleToday} className="px-3 py-1 hover:bg-background transition-colors text-xs font-semibold" aria-label="Go to Today">
-                {dateStrDisplay}
-              </button>
-              <button onClick={handleNextDay} className="px-2 py-1 hover:bg-background transition-colors border-l" aria-label="Next Day">
+              
+              <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
+                <PopoverTrigger asChild>
+                  <button disabled={isPending} className="px-3 py-1 hover:bg-background transition-colors text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50" aria-label="Select Date">
+                    {isPending && <Loader2 className="size-3 animate-spin text-muted-foreground" />}
+                    {dateStrDisplay}
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="center">
+                  <Calendar
+                    mode="single"
+                    selected={displayDateObj}
+                    onSelect={handleDateSelect}
+                    initialFocus
+                  />
+                  <div className="p-2 border-t flex justify-center">
+                    <Button variant="ghost" size="sm" onClick={handleToday} className="w-full text-xs">
+                      Go to Today
+                    </Button>
+                  </div>
+                </PopoverContent>
+              </Popover>
+
+              <button disabled={isPending} onClick={handleNextDay} className="px-2 py-1 hover:bg-background transition-colors border-l disabled:opacity-50" aria-label="Next Day">
                 <ChevronRight className="size-4 text-muted-foreground" />
               </button>
             </div>
