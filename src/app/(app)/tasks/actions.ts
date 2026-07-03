@@ -198,6 +198,7 @@ export async function createTask(input: {
 
   revalidatePath("/");
   revalidatePath("/tasks");
+  revalidatePath("/calendar");
   return task;
 }
 
@@ -224,6 +225,7 @@ export async function updateTaskCategory(taskId: string, categoryId: string) {
 
   revalidatePath("/tasks");
   revalidatePath("/");
+  revalidatePath("/calendar");
 }
 
 export async function toggleTaskArchive(taskId: string, archived: boolean) {
@@ -248,6 +250,7 @@ export async function toggleTaskArchive(taskId: string, archived: boolean) {
 
   revalidatePath("/tasks");
   revalidatePath("/");
+  revalidatePath("/calendar");
 }
 
 export async function deleteTask(taskId: string, taskName: string) {
@@ -269,6 +272,7 @@ export async function deleteTask(taskId: string, taskName: string) {
 
   revalidatePath("/tasks");
   revalidatePath("/");
+  revalidatePath("/calendar");
 }
 
 export async function addTaskToToday(taskId: string, timeBlock: TimeBlockEnum) {
@@ -309,4 +313,5 @@ export async function addTaskToToday(taskId: string, timeBlock: TimeBlockEnum) {
 
   revalidatePath("/");
   revalidatePath("/tasks");
+  revalidatePath("/calendar");
 }

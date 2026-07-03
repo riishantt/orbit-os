@@ -63,6 +63,7 @@ export async function createCategoryItem(level: "cat" | "sub" | "subsub", parent
 
   revalidatePath("/settings");
   revalidatePath("/tasks");
+  revalidatePath("/calendar");
   return data;
 }
 
@@ -81,6 +82,7 @@ export async function updateCategoryItem(table: "categories" | "subcategories" |
 
   revalidatePath("/settings");
   revalidatePath("/tasks");
+  revalidatePath("/calendar");
 }
 
 export async function deleteCategoryItem(table: "categories" | "subcategories" | "sub_subcategories", id: string, name: string) {
@@ -102,6 +104,7 @@ export async function deleteCategoryItem(table: "categories" | "subcategories" |
 
   revalidatePath("/settings");
   revalidatePath("/tasks");
+  revalidatePath("/calendar");
 }
 
 export async function resetWholeProjectToCleanSlate() {

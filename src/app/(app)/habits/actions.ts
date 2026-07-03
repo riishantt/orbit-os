@@ -109,6 +109,7 @@ export async function createHabit(input: {
 
   revalidatePath("/habits");
   revalidatePath("/");
+  revalidatePath("/calendar");
   return habit;
 }
 
@@ -146,6 +147,7 @@ export async function updateHabit(
 
   revalidatePath("/habits");
   revalidatePath("/");
+  revalidatePath("/calendar");
 }
 
 export async function deleteHabit(id: string, name: string) {
@@ -167,4 +169,5 @@ export async function deleteHabit(id: string, name: string) {
 
   revalidatePath("/habits");
   revalidatePath("/");
+  revalidatePath("/calendar");
 }

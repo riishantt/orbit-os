@@ -85,6 +85,7 @@ export async function tryResolveVoiceTaskCommand(rawText: string): Promise<Voice
 
   revalidatePath("/tasks");
   revalidatePath("/");
+  revalidatePath("/calendar");
   return { status: "done", taskName: task.name };
 }
 
@@ -196,6 +197,7 @@ export async function processQuickCapture(rawText: string) {
 
   revalidatePath("/");
   revalidatePath("/tasks");
+  revalidatePath("/calendar");
   return { success: true, taskId: newTask.id, taskName: draft.name };
 }
 
@@ -211,6 +213,7 @@ export async function undoQuickCapture(taskId: string) {
   });
   revalidatePath("/");
   revalidatePath("/tasks");
+  revalidatePath("/calendar");
 }
 
 // Parse a raw voice/text capture into a task draft WITHOUT inserting it —
@@ -914,5 +917,6 @@ export async function executePlanSteps(steps: ExecutionStep[]) {
   revalidatePath("/tasks");
   revalidatePath("/habits");
   revalidatePath("/settings");
+  revalidatePath("/calendar");
   return { success: true };
 }

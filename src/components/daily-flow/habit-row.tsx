@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { toggleHabitOccurrenceComplete, skipHabitOccurrence } from "@/app/(app)/daily-flow-actions";
+import { toggleHabitOccurrenceComplete, skipHabitOccurrence, unskipHabitOccurrence } from "@/app/(app)/daily-flow-actions";
 import type { DailyFlowHabitOccurrence } from "@/app/(app)/daily-flow-actions";
 
 interface HabitRowProps {
@@ -44,11 +44,34 @@ export function HabitRow({ occurrence }: HabitRowProps) {
     }
   };
 
+  const handleUnskip = async () => {
+    if (loading || !isSkipped) return;
+    setLoading(true);
+    try {
+      await unskipHabitOccurrence(occurrence.id);
+      toast.success(`Unskipped "${habit.name}"`);
+    } catch (err) {
+      toast.error("Failed to unskip habit");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   if (isSkipped) {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed bg-muted/20 px-3.5 py-2 opacity-50">
-        <span className="text-xs line-through text-muted-foreground">{habit.name}</span>
-        <span className="text-[10px] uppercase font-mono text-muted-foreground">Skipped</span>
+      <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed bg-muted/20 px-3.5 py-2 opacity-60 hover:opacity-100 transition-opacity">
+        <span className="text-sm line-through text-muted-foreground">{habit.name}</span>
+        <div className="flex items-center gap-3">
+          <span className="text-[10px] uppercase font-mono text-muted-foreground">Skipped</span>
+          <button
+            type="button"
+            onClick={handleUnskip}
+            disabled={loading}
+            className="text-xs font-medium text-primary hover:underline focus:outline-none"
+          >
+            Unskip
+          </button>
+        </div>
       </div>
     );
   }

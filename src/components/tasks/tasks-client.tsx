@@ -33,9 +33,11 @@ export function TasksClient({ categories, allTasks, selectedDate }: TasksClientP
   const [selectedSubcatId, setSelectedSubcatId] = useState<string | null>(null);
   const [selectedSubSubcatId, setSelectedSubSubcatId] = useState<string | null>(null);
 
+  const effectiveDate = selectedDate === "all" ? undefined : (selectedDate || toDateString());
+
   const handlePrevDay = () => {
     startTransition(() => {
-      const d = selectedDate ? new Date(selectedDate) : new Date();
+      const d = effectiveDate ? new Date(effectiveDate) : new Date();
       d.setDate(d.getDate() - 1);
       router.push(`/tasks?date=${toDateString(d)}`);
     });
@@ -43,7 +45,7 @@ export function TasksClient({ categories, allTasks, selectedDate }: TasksClientP
 
   const handleNextDay = () => {
     startTransition(() => {
-      const d = selectedDate ? new Date(selectedDate) : new Date();
+      const d = effectiveDate ? new Date(effectiveDate) : new Date();
       d.setDate(d.getDate() + 1);
       router.push(`/tasks?date=${toDateString(d)}`);
     });
@@ -52,7 +54,7 @@ export function TasksClient({ categories, allTasks, selectedDate }: TasksClientP
   const handleToday = () => {
     setCalendarOpen(false);
     startTransition(() => {
-      router.push(`/tasks?date=${toDateString()}`);
+      router.push(`/tasks`);
     });
   };
 
@@ -66,14 +68,14 @@ export function TasksClient({ categories, allTasks, selectedDate }: TasksClientP
 
   const clearDate = () => {
     startTransition(() => {
-      router.push(`/tasks`);
+      router.push(`/tasks?date=all`);
     });
   };
 
-  const displayDateObj = selectedDate ? new Date(selectedDate) : new Date();
+  const displayDateObj = effectiveDate ? new Date(effectiveDate) : new Date();
   const adjustedDisplayDateObj = new Date(displayDateObj.getTime() + displayDateObj.getTimezoneOffset() * 60000);
-  const isToday = selectedDate === toDateString();
-  const dateStrDisplay = isToday ? "Today" : selectedDate ? adjustedDisplayDateObj.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : "All Time";
+  const isToday = effectiveDate === toDateString();
+  const dateStrDisplay = isToday ? "Today" : effectiveDate ? adjustedDisplayDateObj.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : "All Time";
 
   // Filter tasks
   const filteredTasks = allTasks.filter((task) => {
@@ -81,7 +83,7 @@ export function TasksClient({ categories, allTasks, selectedDate }: TasksClientP
     if (selectedCatId && task.category_id !== selectedCatId) return false;
     if (selectedSubcatId && task.subcategory_id !== selectedSubcatId) return false;
     if (selectedSubSubcatId && task.sub_subcategory_id !== selectedSubSubcatId) return false;
-    if (selectedDate && (!task.task_occurrences || !task.task_occurrences.some((o: any) => o.date === selectedDate))) return false;
+    if (effectiveDate && (!task.task_occurrences || !task.task_occurrences.some((o: any) => o.date === effectiveDate))) return false;
     return true;
   });
 
@@ -114,7 +116,7 @@ export function TasksClient({ categories, allTasks, selectedDate }: TasksClientP
                       Go to Today
                     </Button>
                     <Button variant="ghost" size="sm" onClick={clearDate} className="w-full text-xs text-muted-foreground">
-                      Clear Date Filter
+                      View All Time
                     </Button>
                   </div>
                 </PopoverContent>
@@ -124,7 +126,7 @@ export function TasksClient({ categories, allTasks, selectedDate }: TasksClientP
                 <ChevronRight className="size-4 text-muted-foreground" />
               </button>
 
-              {selectedDate && (
+              {effectiveDate && (
                 <button disabled={isPending} onClick={clearDate} className="px-2 py-1 hover:bg-destructive/10 hover:text-destructive transition-colors border-l text-muted-foreground disabled:opacity-50" title="Clear Date Filter">
                   <X className="size-4" />
                 </button>

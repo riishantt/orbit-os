@@ -236,6 +236,7 @@ export async function sendNoteToAI(
     revalidatePath("/notes");
     revalidatePath("/tasks");
     revalidatePath("/");
+    revalidatePath("/calendar");
     return { success: true, resolved: true, taskId: res.taskId, taskName: res.taskName };
   } else {
     // Still unable to categorize or needs clarification

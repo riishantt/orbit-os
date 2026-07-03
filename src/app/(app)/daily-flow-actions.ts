@@ -146,6 +146,7 @@ export async function toggleTaskOccurrenceComplete(occurrenceId: string, complet
   });
 
   revalidatePath("/");
+  revalidatePath("/calendar");
 }
 
 export async function toggleHabitOccurrenceComplete(occurrenceId: string, complete: boolean) {
@@ -172,6 +173,7 @@ export async function toggleHabitOccurrenceComplete(occurrenceId: string, comple
   });
 
   revalidatePath("/");
+  revalidatePath("/calendar");
   revalidatePath("/habits");
 }
 
@@ -199,5 +201,32 @@ export async function skipHabitOccurrence(occurrenceId: string, reason?: string)
   });
 
   revalidatePath("/");
+  revalidatePath("/calendar");
+  revalidatePath("/habits");
+}
+
+export async function unskipHabitOccurrence(occurrenceId: string) {
+  const supabase = createSupabaseServerClient();
+
+  const { error } = await supabase
+    .from("habit_occurrences")
+    .update({
+      skipped_at: null,
+      skip_reason: null,
+    })
+    .eq("id", occurrenceId);
+
+  if (error) throw new Error(error.message);
+
+  await recordEvent(supabase, {
+    actor: "user",
+    action: "habit.unskipped",
+    summary: `Unskipped habit occurrence`,
+    entityType: "habit_occurrence",
+    entityId: occurrenceId,
+  });
+
+  revalidatePath("/");
+  revalidatePath("/calendar");
   revalidatePath("/habits");
 }
