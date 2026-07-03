@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     });
 
     const results = await Promise.all(
-      subscriptions.map(sub => 
+      subscriptions.map((sub: any) => 
         webpush.sendNotification(
           { endpoint: sub.endpoint, keys: sub.keys },
           payload

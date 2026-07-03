@@ -883,18 +883,18 @@ export async function executePlanSteps(steps: ExecutionStep[]) {
       
       const existing = await findCategoryByName(supabase, name);
       if (existing) {
-        await softDeleteEntity(supabase, { table: "categories", id: existing.id, nameSnapshot: existing.name, deletedBy: "ai_chat" });
+        await softDeleteEntity(supabase, { table: "categories", id: existing.id, nameSnapshot: existing.name, deletedBy: "ai" });
         entityId = existing.id;
       } else {
         // Might be a subcategory? Let's check subcategories
         const { data: existingSub } = await supabase.from("subcategories").select("id, name").is("deleted_at", null).ilike("name", name).limit(1).maybeSingle();
         if (existingSub) {
-           await softDeleteEntity(supabase, { table: "subcategories", id: existingSub.id, nameSnapshot: existingSub.name, deletedBy: "ai_chat" });
+           await softDeleteEntity(supabase, { table: "subcategories", id: existingSub.id, nameSnapshot: existingSub.name, deletedBy: "ai" });
            entityId = existingSub.id;
         } else {
            const { data: existingSubSub } = await supabase.from("sub_subcategories").select("id, name").is("deleted_at", null).ilike("name", name).limit(1).maybeSingle();
            if (existingSubSub) {
-             await softDeleteEntity(supabase, { table: "sub_subcategories", id: existingSubSub.id, nameSnapshot: existingSubSub.name, deletedBy: "ai_chat" });
+             await softDeleteEntity(supabase, { table: "sub_subcategories", id: existingSubSub.id, nameSnapshot: existingSubSub.name, deletedBy: "ai" });
              entityId = existingSubSub.id;
            }
         }

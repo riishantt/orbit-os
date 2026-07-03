@@ -98,18 +98,16 @@ export function TasksClient({ categories, allTasks, selectedDate }: TasksClientP
               </button>
               
               <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
-                <PopoverTrigger asChild>
-                  <button disabled={isPending} className="px-3 py-1 hover:bg-background transition-colors text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50" aria-label="Select Date">
-                    {isPending && <Loader2 className="size-3 animate-spin text-muted-foreground" />}
-                    {dateStrDisplay}
-                  </button>
+                <PopoverTrigger disabled={isPending} className="px-3 py-1 hover:bg-background transition-colors text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50" aria-label="Select Date">
+                  {isPending && <Loader2 className="size-3 animate-spin text-muted-foreground" />}
+                  {dateStrDisplay}
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="center">
                   <Calendar
                     mode="single"
                     selected={adjustedDisplayDateObj}
                     onSelect={handleDateSelect}
-                    initialFocus
+                    autoFocus
                   />
                   <div className="p-2 border-t flex flex-col gap-2">
                     <Button variant="ghost" size="sm" onClick={handleToday} className="w-full text-xs">
