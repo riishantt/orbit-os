@@ -1,23 +1,25 @@
 import { NextResponse } from "next/server";
 import webpush from "web-push";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getServerVapidKeys } from "@/app/(app)/settings/notifications-actions";
 
 export async function POST(request: Request) {
   try {
     const { version, message } = await request.json();
 
-    if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) {
+    const vapidKeys = await getServerVapidKeys();
+    if (!vapidKeys || !vapidKeys.publicKey || !vapidKeys.privateKey) {
       return NextResponse.json({ error: "VAPID keys not configured" }, { status: 500 });
     }
 
     webpush.setVapidDetails(
       "mailto:admin@orbit.local",
-      process.env.VAPID_PUBLIC_KEY,
-      process.env.VAPID_PRIVATE_KEY
+      vapidKeys.publicKey,
+      vapidKeys.privateKey
     );
 
     const supabase = createSupabaseServerClient();
-    const { data: subscriptions } = await supabase.from("push_subscriptions").select("*");
+    const { data: subscriptions } = await supabase.from("notification_subscriptions").select("*");
 
     if (!subscriptions || subscriptions.length === 0) {
       return NextResponse.json({ message: "No active subscriptions found." });
@@ -30,15 +32,17 @@ export async function POST(request: Request) {
     });
 
     const results = await Promise.all(
-      subscriptions.map((sub: any) => 
-        webpush.sendNotification(
-          { endpoint: sub.endpoint, keys: sub.keys },
+      subscriptions.map((sub: any) => {
+        let endpoint = sub.endpoint;
+        let keys = { p256dh: sub.p256dh, auth: sub.auth };
+        return webpush.sendNotification(
+          { endpoint, keys },
           payload
         ).catch(e => {
           console.error("Push error:", e);
           return null;
-        })
-      )
+        });
+      })
     );
 
     return NextResponse.json({ success: true, count: results.filter(Boolean).length });

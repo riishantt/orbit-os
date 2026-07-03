@@ -526,6 +526,78 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["settings"]["Insert"]>;
         Relationships: [];
       };
+      learning_resources: {
+        Row: {
+          id: string;
+          title: string;
+          type: "playlist" | "course" | "paper" | "pdf" | "article" | "book" | "other";
+          status: "not_started" | "in_progress" | "completed" | "archived";
+          url: string | null;
+          description: string | null;
+          total_units: number | null;
+          total_minutes: number | null;
+          target_date: string | null;
+          preferred_time_block: TimeBlockEnum;
+          task_category_id: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          type?: "playlist" | "course" | "paper" | "pdf" | "article" | "book" | "other";
+          status?: "not_started" | "in_progress" | "completed" | "archived";
+          url?: string | null;
+          description?: string | null;
+          total_units?: number | null;
+          total_minutes?: number | null;
+          target_date?: string | null;
+          preferred_time_block?: TimeBlockEnum;
+          task_category_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          deleted_at?: string | null;
+        };
+        Update: Partial<Database["public"]["Tables"]["learning_resources"]["Insert"]>;
+        Relationships: [];
+      };
+      course_units: {
+        Row: {
+          id: string;
+          resource_id: string;
+          unit_number: number;
+          title: string;
+          duration_minutes: number | null;
+          transcript_summary: string | null;
+          status: "not_started" | "in_progress" | "completed";
+          scheduled_date: string | null;
+          task_id: string | null;
+          task_occurrence_id: string | null;
+          completed_at: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          resource_id: string;
+          unit_number?: number;
+          title: string;
+          duration_minutes?: number | null;
+          transcript_summary?: string | null;
+          status?: "not_started" | "in_progress" | "completed";
+          scheduled_date?: string | null;
+          task_id?: string | null;
+          task_occurrence_id?: string | null;
+          completed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          deleted_at?: string | null;
+        };
+        Update: Partial<Database["public"]["Tables"]["course_units"]["Insert"]>;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {

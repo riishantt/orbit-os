@@ -18,7 +18,9 @@ export type TrashableTable =
   | "goal_links"
   | "relationships"
   | "memories"
-  | "ai_suggestions";
+  | "ai_suggestions"
+  | "learning_resources"
+  | "course_units";
 
 export interface SoftDeleteInput {
   table: TrashableTable;

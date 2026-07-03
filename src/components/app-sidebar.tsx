@@ -19,6 +19,7 @@ import {
   Monitor,
   StickyNote,
   RefreshCw,
+  BookOpen,
 } from "lucide-react";
 import {
   Sidebar,
@@ -45,6 +46,7 @@ const NAV_ITEMS = [
   { title: "Calendar", url: "/calendar", icon: CalendarDays },
   { title: "Tasks", url: "/tasks", icon: ListTodo },
   { title: "Habits", url: "/habits", icon: Repeat },
+  { title: "Learning", url: "/learning", icon: BookOpen },
   { title: "Notes", url: "/notes", icon: StickyNote },
   { title: "AI", url: "/ai", icon: Sparkles },
   { title: "Trash", url: "/trash", icon: Trash2 },
@@ -81,9 +83,9 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="pt-[max(0.5rem,env(safe-area-inset-top))] md:pt-2">
-        <button
-          type="button"
-          aria-label="Close sidebar"
+        <Link
+          href="/"
+          aria-label="Orbit Home"
           onClick={closeMobileSidebar}
           className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left outline-hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
         >
@@ -93,7 +95,7 @@ export function AppSidebar() {
           <span className="font-semibold group-data-[collapsible=icon]:hidden">
             Orbit
           </span>
-        </button>
+        </Link>
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
@@ -105,7 +107,7 @@ export function AppSidebar() {
                 return (
                   <SidebarMenuItem key={item.url}>
                     <SidebarMenuButton
-                      render={<Link href={item.url} />}
+                      render={<Link href={item.url} onClick={closeMobileSidebar} />}
                       isActive={isActive}
                       tooltip={item.title}
                       className="min-h-11 md:min-h-8"
@@ -123,7 +125,7 @@ export function AppSidebar() {
       </SidebarContent>
       <SidebarFooter className="pb-[max(0.5rem,env(safe-area-inset-bottom))] md:pb-2">
         <div className="text-[10px] text-muted-foreground/50 font-mono uppercase tracking-wider text-center group-data-[collapsible=icon]:hidden mb-1">
-          v1.0.0
+          v1.1.0
         </div>
         <Button
           type="button"
