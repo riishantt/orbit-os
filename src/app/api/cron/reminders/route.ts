@@ -25,6 +25,21 @@ function getScheduledTimestamp(date: string, timeBlock: string, dueTime: string 
   return new Date(`${date}T${String(blockStartHour).padStart(2, "0")}:00:00`);
 }
 
+function getFakeLocalNow(now: Date, timeZone: string): Date {
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit",
+    hourCycle: "h23"
+  });
+  const parts = formatter.formatToParts(now);
+  const getPart = (type: string) => parts.find(p => p.type === type)?.value || "00";
+  let hour = getPart("hour");
+  if (hour === "24") hour = "00";
+  const isoStr = `${getPart("year")}-${getPart("month")}-${getPart("day")}T${hour}:${getPart("minute")}:${getPart("second")}`;
+  return new Date(isoStr);
+}
+
 export async function GET(request: Request) {
   const authHeader = request.headers.get("authorization");
   if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
@@ -48,7 +63,9 @@ export async function GET(request: Request) {
   }
 
   const supabase = createSupabaseServerClient();
-  const now = new Date();
+  const realNow = new Date();
+  const userTimeZone = process.env.USER_TIMEZONE || "Asia/Kolkata";
+  const now = getFakeLocalNow(realNow, userTimeZone);
   const today = toDateString(now);
 
   // Fetch active push subscriptions
