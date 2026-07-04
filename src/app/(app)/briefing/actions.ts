@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { recordEvent } from "@/lib/db/events";
+import { toDateString } from "@/lib/time-blocks";
 
 // Fetch reports of specific type
 export async function getReports(type?: "daily_briefing" | "eod_review" | "weekly_review") {
@@ -19,7 +20,7 @@ export async function getReports(type?: "daily_briefing" | "eod_review" | "weekl
 
 // Generate or fetch today's Daily Briefing
 export async function getOrGenerateDailyBriefing() {
-  const today = new Date().toISOString().split("T")[0];
+  const today = toDateString();
   const supabase = createSupabaseServerClient();
 
   const { data: existing } = await supabase
@@ -42,7 +43,7 @@ export async function submitEodReview(responses: {
   scheduleRealism: string;
   courseUnitReached?: number;
 }) {
-  const today = new Date().toISOString().split("T")[0];
+  const today = toDateString();
   const supabase = createSupabaseServerClient();
 
   // If user provided a memory note, insert into AI memories
@@ -85,7 +86,7 @@ export async function submitEodReview(responses: {
 
 // Generate or fetch Sunday Weekly Review
 export async function getOrGenerateWeeklyReview() {
-  const today = new Date().toISOString().split("T")[0];
+  const today = toDateString();
   const supabase = createSupabaseServerClient();
 
   const { data } = await supabase
@@ -100,7 +101,7 @@ export async function getOrGenerateWeeklyReview() {
 
 // Fetch real stats for today for the EOD Review Modal
 export async function getTodayStats() {
-  const today = new Date().toISOString().split("T")[0];
+  const today = toDateString();
   const supabase = createSupabaseServerClient();
 
   const [tasksRes, habitsRes] = await Promise.all([

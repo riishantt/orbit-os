@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { recordEvent } from "@/lib/db/events";
+import { toDateString } from "@/lib/time-blocks";
 import { softDeleteEntity } from "@/lib/db/trash";
 import type { TimeBlockEnum } from "@/lib/supabase/types";
 
@@ -264,7 +265,7 @@ export async function autoScheduleCourse(resourceId: string): Promise<{ schedule
   if (!targetDateStr) {
     const d = new Date();
     d.setDate(d.getDate() + Math.max(units.length, 7));
-    targetDateStr = d.toISOString().split("T")[0];
+    targetDateStr = toDateString(d);
   }
 
   // Ensure a "Learning" category exists under Tasks
@@ -299,7 +300,7 @@ export async function autoScheduleCourse(resourceId: string): Promise<{ schedule
   }
 
   const today = new Date();
-  const todayStr = today.toISOString().split("T")[0];
+  const todayStr = toDateString(today);
   const targetDate = new Date(targetDateStr);
   const diffDays = Math.max(1, Math.ceil((targetDate.getTime() - today.getTime()) / (1000 * 3600 * 24)) + 1);
 
@@ -309,7 +310,7 @@ export async function autoScheduleCourse(resourceId: string): Promise<{ schedule
     const dayOffset = Math.floor((i / units.length) * diffDays);
     const scheduleDateObj = new Date();
     scheduleDateObj.setDate(today.getDate() + dayOffset);
-    const schedDate = scheduleDateObj.toISOString().split("T")[0];
+    const schedDate = toDateString(scheduleDateObj);
 
     const durationStr = u.duration_minutes ? ` (${u.duration_minutes} min)` : "";
     const taskName = `${resObj.title} — Unit ${u.unit_number}: ${u.title}${durationStr}`;

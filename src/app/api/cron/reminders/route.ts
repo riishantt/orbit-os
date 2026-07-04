@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { recordEvent } from "@/lib/db/events";
+import { toDateString } from "@/lib/time-blocks";
 import { getServerVapidKeys } from "@/app/(app)/settings/notifications-actions";
 import webpush from "web-push";
 
@@ -48,7 +49,7 @@ export async function GET(request: Request) {
 
   const supabase = createSupabaseServerClient();
   const now = new Date();
-  const today = now.toISOString().split("T")[0];
+  const today = toDateString(now);
 
   // Fetch active push subscriptions
   const { data: subs } = await supabase
@@ -203,7 +204,7 @@ export async function GET(request: Request) {
           if (pastOccs && pastOccs.length > 0) {
             let checkDate = new Date(now.getTime() - 86400000); // yesterday
             for (const p of pastOccs) {
-              const expectedDateStr = checkDate.toISOString().split("T")[0];
+              const expectedDateStr = toDateString(checkDate);
               if (p.date === expectedDateStr) {
                 streak++;
                 checkDate = new Date(checkDate.getTime() - 86400000);

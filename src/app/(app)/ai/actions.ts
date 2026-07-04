@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { recordEvent } from "@/lib/db/events";
+import { toDateString } from "@/lib/time-blocks";
 import { softDeleteEntity } from "@/lib/db/trash";
 import { getCategoryTree } from "@/app/(app)/tasks/actions";
 
@@ -265,7 +266,7 @@ export async function parseTaskDraftFromText(rawText: string) {
     const model = settingsRow?.openrouter_model_id || "nvidia/nemotron-3-ultra-550b-a55b:free";
     const systemPrompt = `You are a voice-to-task parsing assistant. Your job is to extract task details precisely from a noisy voice transcript.
 
-Current Date: ${today.toISOString().split("T")[0]}
+Current Date: ${toDateString()}
 Available Categories: ${JSON.stringify(tree.map(c => ({id: c.id, name: c.name})))}
 
 Rules for extracting fields from transcript:
@@ -306,7 +307,7 @@ Return ONLY a valid JSON object with the above keys. No markdown or explanation.
           subcategoryId: parsed.subcategoryId || "",
           subSubcategoryId: parsed.subSubcategoryId || "",
           priority: parsed.priority || "low",
-          scheduledDate: parsed.scheduledDate || today.toISOString().split("T")[0],
+          scheduledDate: parsed.scheduledDate || toDateString(),
           timeBlock: parsed.timeBlock || "morning",
           dueHour: parsed.dueHour || "09",
           dueMinute: parsed.dueMinute || "00",
@@ -328,7 +329,7 @@ Return ONLY a valid JSON object with the above keys. No markdown or explanation.
     subcategoryId: "",
     subSubcategoryId: "",
     priority: "low" as const,
-    scheduledDate: today.toISOString().split("T")[0],
+    scheduledDate: toDateString(),
     timeBlock: "morning" as const,
     dueHour: "09",
     dueMinute: "00",
@@ -484,7 +485,7 @@ async function findCategoryByName(supabase: ReturnType<typeof createSupabaseServ
 // to ground the AI chat's replies — instead of the assistant talking about
 // invented numbers with no relationship to what's actually in the database.
 async function buildAssistantContext(supabase: ReturnType<typeof createSupabaseServerClient>) {
-  const todayStr = new Date().toISOString().split("T")[0];
+  const todayStr = toDateString();
 
   const [tasksRes, occRes, habitsRes, habitOccRes, notesRes, catsRes] = await Promise.all([
     supabase
@@ -799,7 +800,7 @@ export async function executePlanSteps(steps: ExecutionStep[]) {
 
       await supabase.from("task_occurrences").insert({
         task_id: newTask.id,
-        date: p.scheduledDate || new Date().toISOString().split("T")[0],
+        date: p.scheduledDate || toDateString(),
         time_block: p.timeBlock || "morning",
         reminder_offsets: reminderOffsets,
       } as any);

@@ -1,10 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { toDateString } from "@/lib/time-blocks";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { recordEvent } from "@/lib/db/events";
 import { softDeleteEntity } from "@/lib/db/trash";
-import { toDateString } from "@/lib/time-blocks";
+
 import type { PriorityEnum, TimeBlockEnum } from "@/lib/supabase/types";
 
 export interface CategoryTreeItem {
@@ -151,7 +152,7 @@ export async function createTask(input: {
     night: [21, 5],
   };
 
-  const scheduledDate = input.scheduledDate || new Date().toISOString().split("T")[0];
+  const scheduledDate = input.scheduledDate || toDateString();
   const timeBlock: TimeBlockEnum = input.timeBlock || getCurrentTimeBlock(timeBlockHours);
 
   let reminderOffsets: number[] | null = null;
@@ -188,13 +189,18 @@ export async function createTask(input: {
     entityId: task.id,
   });
 
-  await supabase.from("task_occurrences").insert({
+  const { error: occError } = await supabase.from("task_occurrences").insert({
     task_id: task.id,
     date: scheduledDate,
     time_block: timeBlock,
     due_time: input.dueTime || null,
     reminder_offsets: reminderOffsets,
   });
+
+  if (occError) {
+    console.error("Failed to insert task occurrence:", occError);
+    throw new Error(occError.message || "Failed to create task occurrence");
+  }
 
   revalidatePath("/");
   revalidatePath("/tasks");
