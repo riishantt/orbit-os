@@ -5,7 +5,7 @@ import { Download, Upload, AlertTriangle, FileJson } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { generateExportData } from "@/app/(app)/settings/export-actions";
-
+import { toDateString } from "@/lib/time-blocks";
 export function BackupSettings() {
   const [isExporting, setIsExporting] = useState(false);
 
@@ -17,7 +17,7 @@ export function BackupSettings() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `orbit-backup-${new Date().toISOString().split("T")[0]}.json`;
+      link.download = `orbit-backup-${toDateString()}.json`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
