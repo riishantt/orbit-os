@@ -20,6 +20,7 @@ import {
   StickyNote,
   RefreshCw,
   BookOpen,
+  ClipboardList,
 } from "lucide-react";
 import {
   Sidebar,
@@ -47,6 +48,7 @@ const NAV_ITEMS = [
   { title: "Tasks", url: "/tasks", icon: ListTodo },
   { title: "Habits", url: "/habits", icon: Repeat },
   { title: "Learning", url: "/learning", icon: BookOpen },
+  { title: "Systems", url: "/systems", icon: ClipboardList },
   { title: "Notes", url: "/notes", icon: StickyNote },
   { title: "AI", url: "/ai", icon: Sparkles },
   { title: "Trash", url: "/trash", icon: Trash2 },
@@ -125,7 +127,7 @@ export function AppSidebar() {
       </SidebarContent>
       <SidebarFooter className="pb-[max(0.5rem,env(safe-area-inset-bottom))] md:pb-2">
         <div className="text-[10px] text-muted-foreground/50 font-mono uppercase tracking-wider text-center group-data-[collapsible=icon]:hidden mb-1">
-          v1.1.0
+          v1.2.0
         </div>
         <Button
           type="button"

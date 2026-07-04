@@ -14,6 +14,7 @@ import {
   Flame,
   FolderTree,
   FileText,
+  ClipboardList,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,6 +40,7 @@ const FILTER_CHIPS = [
   { id: "all", label: "All Items" },
   { id: "tasks", label: "Tasks" },
   { id: "habits", label: "Habits" },
+  { id: "systems", label: "Systems" },
   { id: "categories", label: "Categories" },
 ];
 
@@ -188,7 +190,8 @@ export function TrashClient({ initialItems }: TrashClientProps) {
                     {item.entity_type === "tasks" && <ListTodo className="size-5" />}
                     {item.entity_type === "habits" && <Flame className="size-5 text-amber-500" />}
                     {item.entity_type === "categories" && <FolderTree className="size-5" />}
-                    {!["tasks", "habits", "categories"].includes(item.entity_type) && <FileText className="size-5" />}
+                    {item.entity_type === "systems" && <ClipboardList className="size-5 text-sky-500" />}
+                    {!["tasks", "habits", "categories", "systems"].includes(item.entity_type) && <FileText className="size-5" />}
                   </div>
 
                   <div className="flex flex-col gap-1 min-w-0">

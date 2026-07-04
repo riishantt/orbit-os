@@ -35,6 +35,7 @@ export async function restoreTrashItem(trashId: string, nameSnapshot: string) {
     revalidatePath("/tasks");
     revalidatePath("/habits");
     revalidatePath("/calendar");
+    revalidatePath("/systems");
     return { success: true };
   } catch (err: any) {
     return { success: false, error: err.message };
