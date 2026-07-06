@@ -40,7 +40,7 @@ export interface DailyFlowHabitOccurrence {
 export async function ensureTodayOccurrences(dateStr: string = toDateString()) {
   const supabase = createSupabaseServerClient();
   const d = new Date(dateStr);
-  const weekday = d.getDay();
+  const weekday = d.getUTCDay();
 
   // 1. Get habits active on this weekday
   const { data: activeHabits } = await supabase
@@ -118,10 +118,35 @@ export async function getDailyFlowData(dateStr: string = toDateString()) {
     supabase.from("categories").select("id, name, color, sort_order").is("deleted_at", null).order("sort_order"),
   ]);
 
+  const rawHabitOccs = habitOccsRes.data || [];
+  
+  // Filter out any habit occurrence where the related habit relation is null (deleted habit)
+  const validHabitOccs = rawHabitOccs.filter((occ) => occ.habit !== null);
+
+  // Deduplicate habit occurrences by habit_id to prevent duplicates in UI
+  const uniqueHabitOccs: DailyFlowHabitOccurrence[] = [];
+  const seenHabitIds = new Set<string>();
+
+  // Sort them so that completed or skipped ones come first to keep the active status
+  const sortedHabitOccs = [...validHabitOccs].sort((a, b) => {
+    if (a.completed_at && !b.completed_at) return -1;
+    if (!a.completed_at && b.completed_at) return 1;
+    if (a.skipped_at && !b.skipped_at) return -1;
+    if (!a.skipped_at && b.skipped_at) return 1;
+    return 0;
+  });
+
+  for (const occ of sortedHabitOccs) {
+    if (!seenHabitIds.has(occ.habit_id)) {
+      seenHabitIds.add(occ.habit_id);
+      uniqueHabitOccs.push(occ as unknown as DailyFlowHabitOccurrence);
+    }
+  }
+
   return {
     settings: settingsRes.data || { time_block_hours: null },
     taskOccurrences: (taskOccsRes.data || []) as unknown as DailyFlowTaskOccurrence[],
-    habitOccurrences: (habitOccsRes.data || []) as unknown as DailyFlowHabitOccurrence[],
+    habitOccurrences: uniqueHabitOccs,
     categories: catsRes.data || [],
   };
 }
