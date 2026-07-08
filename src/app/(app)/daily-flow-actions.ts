@@ -101,7 +101,7 @@ export async function getDailyFlowData(dateStr: string = toDateString()) {
       .select(`
         *,
         task:tasks(
-          id, name, priority, category_id, context,
+          id, name, priority, category_id, context, deleted_at,
           category:categories(id, name, color)
         )
       `)
@@ -111,21 +111,26 @@ export async function getDailyFlowData(dateStr: string = toDateString()) {
       .from("habit_occurrences")
       .select(`
         *,
-        habit:habits(id, name, time_block, color, context)
+        habit:habits(id, name, time_block, color, context, deleted_at)
       `)
       .eq("date", dateStr)
       .is("deleted_at", null),
-    supabase.from("categories").select("id, name, color, sort_order").is("deleted_at", null).order("sort_order"),
+    supabase
+      .from("categories")
+      .select("*")
+      .is("deleted_at", null)
+      .order("sort_order", { ascending: true }),
   ]);
 
   const rawHabitOccs = habitOccsRes.data || [];
-  
-  // Filter out any habit occurrence where the related habit relation is null (deleted habit)
-  const validHabitOccs = rawHabitOccs.filter((occ) => occ.habit !== null);
+
+  // Filter out any habit occurrence where the related habit relation is null or deleted
+  const validHabitOccs = rawHabitOccs.filter((occ) => occ.habit && !occ.habit.deleted_at);
 
   // Deduplicate habit occurrences by habit_id to prevent duplicates in UI
   const uniqueHabitOccs: DailyFlowHabitOccurrence[] = [];
   const seenHabitIds = new Set<string>();
+  const seenHabitKeys = new Set<string>();
 
   // Sort them so that completed or skipped ones come first to keep the active status
   const sortedHabitOccs = [...validHabitOccs].sort((a, b) => {
@@ -137,15 +142,20 @@ export async function getDailyFlowData(dateStr: string = toDateString()) {
   });
 
   for (const occ of sortedHabitOccs) {
-    if (!seenHabitIds.has(occ.habit_id)) {
+    const habitKey = occ.habit ? `${occ.habit.name?.toLowerCase().trim()}_${occ.habit.time_block}` : "";
+    if (!seenHabitIds.has(occ.habit_id) && (!habitKey || !seenHabitKeys.has(habitKey))) {
       seenHabitIds.add(occ.habit_id);
+      if (habitKey) seenHabitKeys.add(habitKey);
       uniqueHabitOccs.push(occ as unknown as DailyFlowHabitOccurrence);
     }
   }
 
+  const rawTaskOccs = taskOccsRes.data || [];
+  const validTaskOccs = rawTaskOccs.filter((occ) => occ.task && !occ.task.deleted_at);
+
   return {
     settings: settingsRes.data || { time_block_hours: null },
-    taskOccurrences: (taskOccsRes.data || []) as unknown as DailyFlowTaskOccurrence[],
+    taskOccurrences: validTaskOccs as unknown as DailyFlowTaskOccurrence[],
     habitOccurrences: uniqueHabitOccs,
     categories: catsRes.data || [],
   };
