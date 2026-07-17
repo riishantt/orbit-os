@@ -3,10 +3,11 @@
   "version": "1.2.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "node scripts/dev.js next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "stop": "node scripts/stop.js 3000"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",

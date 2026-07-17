@@ -18,6 +18,42 @@ export interface HabitWithStreak {
   streak: number;
 }
 
+export interface HabitCellData {
+  id: string | null;
+  date: string;
+  completed: boolean;
+  skipped: boolean;
+}
+
+export interface HabitWithTableData extends HabitWithStreak {
+  cells: HabitCellData[];
+}
+
+function calculateStreak(habit: { days_of_week: number[] }, habitOccs: { date: string; completed_at: string | null; skipped_at: string | null }[]): number {
+  const todayStr = toDateString();
+  let streak = 0;
+  const d = new Date();
+
+  for (let i = 0; i < 365; i++) {
+    const checkDateStr = toDateString(d);
+    const weekday = d.getDay();
+
+    if (habit.days_of_week.includes(weekday)) {
+      const occ = habitOccs.find((o) => o.date === checkDateStr);
+      if (occ && occ.completed_at) {
+        streak++;
+      } else if (occ && occ.skipped_at) {
+      } else if (checkDateStr === todayStr) {
+      } else {
+        break;
+      }
+    }
+    d.setDate(d.getDate() - 1);
+  }
+
+  return streak;
+}
+
 export async function getHabitsWithStreaks(): Promise<HabitWithStreak[]> {
   const supabase = createSupabaseServerClient();
 
@@ -29,42 +65,49 @@ export async function getHabitsWithStreaks(): Promise<HabitWithStreak[]> {
   const habits = habitsRes.data || [];
   const occs = occsRes.data || [];
 
-  const todayStr = toDateString();
+  return habits.map((habit) => {
+    const habitOccs = occs.filter((o) => o.habit_id === habit.id);
+    habitOccs.sort((a, b) => b.date.localeCompare(a.date));
+    const streak = calculateStreak(habit, habitOccs);
+    return { ...habit, streak };
+  });
+}
+
+export async function getHabitsWithTableData(): Promise<HabitWithTableData[]> {
+  const supabase = createSupabaseServerClient();
+
+  const [habitsRes, occsRes] = await Promise.all([
+    supabase.from("habits").select("*").is("deleted_at", null).order("created_at", { ascending: true }),
+    supabase.from("habit_occurrences").select("id, habit_id, date, completed_at, skipped_at").is("deleted_at", null),
+  ]);
+
+  const habits = habitsRes.data || [];
+  const occs = occsRes.data || [];
+
+  const today = new Date();
+  const days: string[] = [];
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    days.push(toDateString(d));
+  }
 
   return habits.map((habit) => {
     const habitOccs = occs.filter((o) => o.habit_id === habit.id);
-    // Sort by date descending
-    habitOccs.sort((a, b) => b.date.localeCompare(a.date));
 
-    let streak = 0;
-    const d = new Date();
+    const cells: HabitCellData[] = days.map((date) => {
+      const occ = habitOccs.find((o) => o.date === date);
+      return {
+        id: occ?.id || null,
+        date,
+        completed: Boolean(occ?.completed_at),
+        skipped: Boolean(occ?.skipped_at),
+      };
+    });
 
-    // Check backwards day by day for up to 365 days
-    for (let i = 0; i < 365; i++) {
-      const checkDateStr = toDateString(d);
-      const weekday = d.getDay();
+    const streak = calculateStreak(habit, habitOccs);
 
-      // Is habit scheduled for this weekday?
-      if (habit.days_of_week.includes(weekday)) {
-        const occ = habitOccs.find((o) => o.date === checkDateStr);
-        if (occ && occ.completed_at) {
-          streak++;
-        } else if (occ && occ.skipped_at) {
-          // Skipped doesn't break streak, continue backwards
-        } else if (checkDateStr === todayStr) {
-          // Today not completed yet doesn't break streak if today is still in progress
-        } else {
-          // Missed! Break streak.
-          break;
-        }
-      }
-      d.setDate(d.getDate() - 1);
-    }
-
-    return {
-      ...habit,
-      streak,
-    };
+    return { ...habit, streak, cells };
   });
 }
 
@@ -110,7 +153,43 @@ export async function createHabit(input: {
   revalidatePath("/habits");
   revalidatePath("/");
   revalidatePath("/calendar");
-  return habit;
+}
+
+export async function toggleHabitCell(habitId: string, date: string, complete: boolean) {
+  const supabase = createSupabaseServerClient();
+
+  const { data: existing } = await supabase
+    .from("habit_occurrences")
+    .select("id")
+    .eq("habit_id", habitId)
+    .eq("date", date)
+    .is("deleted_at", null)
+    .maybeSingle();
+
+  if (existing) {
+    const { error } = await supabase
+      .from("habit_occurrences")
+      .update({
+        completed_at: complete ? new Date().toISOString() : null,
+        skipped_at: null,
+        skip_reason: null,
+      })
+      .eq("id", existing.id);
+    if (error) throw new Error(error.message);
+  } else {
+    const { error } = await supabase
+      .from("habit_occurrences")
+      .insert({
+        habit_id: habitId,
+        date,
+        completed_at: complete ? new Date().toISOString() : null,
+      });
+    if (error) throw new Error(error.message);
+  }
+
+  revalidatePath("/habits");
+  revalidatePath("/");
+  revalidatePath("/calendar");
 }
 
 export async function updateHabit(

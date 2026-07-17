@@ -29,32 +29,24 @@ export function HabitCard({ habit }: HabitCardProps) {
 
   return (
     <div
-      className="group relative flex flex-col justify-between gap-3 rounded-xl border border-border/80 bg-card p-4 transition-all hover:border-border hover:shadow-md"
+      className="group relative flex rounded-xl border border-border/80 bg-card transition-all hover:border-border hover:shadow-md overflow-hidden"
       style={{ borderTopColor: color, borderTopWidth: "4px" }}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex flex-col gap-1 min-w-0">
-          <h3 className="font-semibold text-base text-foreground truncate">{habit.name}</h3>
-          {habit.context && (
-            <p className="text-xs text-muted-foreground line-clamp-2">{habit.context}</p>
-          )}
+      <div className="flex-1 flex flex-col gap-2 p-4">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex flex-col gap-1 min-w-0">
+            <h3 className="font-semibold text-base text-foreground truncate">{habit.name}</h3>
+            {habit.context && (
+              <p className="text-xs text-muted-foreground line-clamp-2">{habit.context}</p>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1 shrink-0 opacity-80 group-hover:opacity-100 transition-opacity">
+            <EditHabitModal habit={habit} />
+          </div>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0 opacity-80 group-hover:opacity-100 transition-opacity">
-          <EditHabitModal habit={habit} />
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-8 text-destructive hover:text-destructive"
-            onClick={handleDelete}
-          >
-            <Trash2 className="size-4" />
-          </Button>
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/40 flex-wrap">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-md bg-secondary text-secondary-foreground font-medium">
             <span>{blockIcon}</span>
             <span>{blockLabel}</span>
@@ -79,8 +71,22 @@ export function HabitCard({ habit }: HabitCardProps) {
             })}
           </div>
         </div>
+      </div>
 
-        <StreakDisplay count={habit.streak} />
+      <div className="flex flex-col items-center justify-center border-l border-border/40 w-16 shrink-0">
+        <div className="flex-1 flex items-center justify-center w-full border-b border-border/40">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-8 text-destructive hover:text-destructive"
+            onClick={handleDelete}
+          >
+            <Trash2 className="size-4" />
+          </Button>
+        </div>
+        <div className="flex-1 flex items-center justify-center w-full">
+          <StreakDisplay count={habit.streak} />
+        </div>
       </div>
     </div>
   );
