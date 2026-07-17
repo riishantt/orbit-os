@@ -42,7 +42,6 @@ export async function ensureTodayOccurrences(dateStr: string = toDateString()) {
   const d = new Date(dateStr);
   const weekday = d.getUTCDay();
 
-  // 1. Get habits active on this weekday
   const { data: activeHabits } = await supabase
     .from("habits")
     .select("id, days_of_week")
@@ -51,23 +50,29 @@ export async function ensureTodayOccurrences(dateStr: string = toDateString()) {
   const habitsForToday = (activeHabits || []).filter((h) => h.days_of_week.includes(weekday));
 
   if (habitsForToday.length > 0) {
-    // Check existing
-    const { data: existingHabitOccs } = await supabase
-      .from("habit_occurrences")
-      .select("habit_id")
-      .eq("date", dateStr)
-      .is("deleted_at", null);
+    const { error } = await supabase.rpc("ensure_habit_occurrences", {
+      p_habit_ids: habitsForToday.map((h) => h.id),
+      p_date: dateStr,
+    });
 
-    const existingHabitIds = new Set((existingHabitOccs || []).map((o) => o.habit_id));
-    const missingHabits = habitsForToday.filter((h) => !existingHabitIds.has(h.id));
+    // Fallback if the DB function doesn't exist yet (migration not applied)
+    if (error?.message?.includes("function") || error?.message?.includes("not found")) {
+      const { data: existingHabitOccs } = await supabase
+        .from("habit_occurrences")
+        .select("habit_id")
+        .eq("date", dateStr)
+        .is("deleted_at", null);
 
-    if (missingHabits.length > 0) {
-      await supabase.from("habit_occurrences").insert(
-        missingHabits.map((h) => ({
-          habit_id: h.id,
-          date: dateStr,
-        }))
-      );
+      const existingHabitIds = new Set((existingHabitOccs || []).map((o) => o.habit_id));
+      const missingHabits = habitsForToday.filter((h) => !existingHabitIds.has(h.id));
+
+      if (missingHabits.length > 0) {
+        await supabase.from("habit_occurrences").insert(
+          missingHabits.map((h) => ({ habit_id: h.id, date: dateStr }))
+        );
+      }
+    } else if (error) {
+      console.error("ensure_habit_occurrences error", error);
     }
   }
 
@@ -124,31 +129,14 @@ export async function getDailyFlowData(dateStr: string = toDateString()) {
 
   const rawHabitOccs = habitOccsRes.data || [];
 
-  // Filter out any habit occurrence where the related habit relation is null or deleted
-  const validHabitOccs = rawHabitOccs.filter((occ) => occ.habit && !occ.habit.deleted_at);
-
-  // Deduplicate habit occurrences by habit_id to prevent duplicates in UI
-  const uniqueHabitOccs: DailyFlowHabitOccurrence[] = [];
+  // Filter out null/deleted habits, then deduplicate by habit_id
   const seenHabitIds = new Set<string>();
-  const seenHabitKeys = new Set<string>();
-
-  // Sort them so that completed or skipped ones come first to keep the active status
-  const sortedHabitOccs = [...validHabitOccs].sort((a, b) => {
-    if (a.completed_at && !b.completed_at) return -1;
-    if (!a.completed_at && b.completed_at) return 1;
-    if (a.skipped_at && !b.skipped_at) return -1;
-    if (!a.skipped_at && b.skipped_at) return 1;
-    return 0;
-  });
-
-  for (const occ of sortedHabitOccs) {
-    const habitKey = occ.habit ? `${occ.habit.name?.toLowerCase().trim()}_${occ.habit.time_block}` : "";
-    if (!seenHabitIds.has(occ.habit_id) && (!habitKey || !seenHabitKeys.has(habitKey))) {
-      seenHabitIds.add(occ.habit_id);
-      if (habitKey) seenHabitKeys.add(habitKey);
-      uniqueHabitOccs.push(occ as unknown as DailyFlowHabitOccurrence);
-    }
-  }
+  const validHabitOccs = rawHabitOccs.filter((occ) => {
+    if (!occ.habit || occ.habit.deleted_at) return false;
+    if (seenHabitIds.has(occ.habit_id)) return false;
+    seenHabitIds.add(occ.habit_id);
+    return true;
+  }) as unknown as DailyFlowHabitOccurrence[];
 
   const rawTaskOccs = taskOccsRes.data || [];
   const validTaskOccs = rawTaskOccs.filter((occ) => occ.task && !occ.task.deleted_at);
@@ -156,7 +144,7 @@ export async function getDailyFlowData(dateStr: string = toDateString()) {
   return {
     settings: settingsRes.data || { time_block_hours: null },
     taskOccurrences: validTaskOccs as unknown as DailyFlowTaskOccurrence[],
-    habitOccurrences: uniqueHabitOccs,
+    habitOccurrences: validHabitOccs,
     categories: catsRes.data || [],
   };
 }
