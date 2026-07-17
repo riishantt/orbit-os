@@ -164,7 +164,15 @@ export interface Database {
           deleted_at?: string | null;
         };
         Update: Partial<Database["public"]["Tables"]["tasks"]["Insert"]>;
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "tasks_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       attachments: {
         Row: {
@@ -212,7 +220,15 @@ export interface Database {
           deleted_at?: string | null;
         };
         Update: Partial<Database["public"]["Tables"]["task_occurrences"]["Insert"]>;
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "task_occurrences_task_id_fkey";
+            columns: ["task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       habits: {
         Row: {
@@ -264,7 +280,15 @@ export interface Database {
           deleted_at?: string | null;
         };
         Update: Partial<Database["public"]["Tables"]["habit_occurrences"]["Insert"]>;
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "habit_occurrences_habit_id_fkey";
+            columns: ["habit_id"];
+            isOneToOne: false;
+            referencedRelation: "habits";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       goals: {
         Row: {
@@ -601,6 +625,13 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      ensure_habit_occurrences: {
+        Args: {
+          p_habit_ids: string[];
+          p_date: string;
+        };
+        Returns: undefined;
+      };
       soft_delete_entity: {
         Args: {
           p_table: string;
