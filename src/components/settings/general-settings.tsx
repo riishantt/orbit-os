@@ -77,7 +77,7 @@ export function GeneralSettings({ onNavigateToSecurity }: GeneralSettingsProps) 
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center justify-between border rounded-lg p-3 bg-muted/20">
+            <div className="flex items-center justify-between border rounded-none p-3 bg-muted/20">
               <div className="flex flex-col gap-0.5">
                 <span className="text-sm font-medium">Daily Flow</span>
                 <span className="text-xs text-muted-foreground">Fixed default home route per system spec</span>

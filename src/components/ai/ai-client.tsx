@@ -63,7 +63,7 @@ function InsightsTab({ initialSuggestions }: { initialSuggestions: any[] }) {
 
   if (insights.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 border rounded-2xl bg-card/40 text-center gap-3">
+      <div className="flex flex-col items-center justify-center py-20 border rounded-none bg-card/40 text-center gap-3">
         <Sparkles className="size-8 text-primary/40" />
         <h3 className="font-semibold text-base text-foreground">No insights yet</h3>
         <p className="text-xs text-muted-foreground max-w-sm">
@@ -97,7 +97,7 @@ function InsightsTab({ initialSuggestions }: { initialSuggestions: any[] }) {
             <div
               key={s.id}
               className={cn(
-                "border rounded-2xl p-5 bg-card transition-all flex flex-col gap-4",
+                "border rounded-none p-5 bg-card transition-all flex flex-col gap-4",
                 isAccepted && "border-green-500/30 bg-green-500/5 opacity-70",
                 isDismissed && "opacity-50",
                 isLater && "border-amber-500/30 bg-amber-500/5 opacity-80"
@@ -107,7 +107,7 @@ function InsightsTab({ initialSuggestions }: { initialSuggestions: any[] }) {
                 <div className="flex items-center gap-2.5">
                   <span
                     className={cn(
-                      "text-[10px] uppercase font-bold px-2 py-0.5 rounded-full",
+                      "text-[10px] uppercase font-bold px-2 py-0.5 rounded-none",
                       s.type === "coaching" ? "bg-amber-500/10 text-amber-600" : "bg-primary/10 text-primary"
                     )}
                   >
@@ -120,7 +120,7 @@ function InsightsTab({ initialSuggestions }: { initialSuggestions: any[] }) {
 
               {/* Reasoning Card */}
               {(factors.length > 0 || reasoningObj.confidence || reasoningObj.dataRange) && (
-                <div className="flex flex-col gap-2 p-3.5 bg-muted/40 border rounded-xl text-xs">
+                <div className="flex flex-col gap-2 p-3.5 bg-muted/40 border rounded-none text-xs">
                   <div className="flex items-center justify-between text-muted-foreground font-semibold uppercase tracking-wider text-[10px]">
                     <span>AI Reasoning Breakdown</span>
                     {reasoningObj.confidence && (
@@ -131,7 +131,7 @@ function InsightsTab({ initialSuggestions }: { initialSuggestions: any[] }) {
                     <ul className="flex flex-col gap-1.5 pt-1">
                       {factors.map((factor: string, idx: number) => (
                         <li key={idx} className="flex items-start gap-2">
-                          <span className="size-1.5 rounded-full bg-primary mt-1.5 shrink-0" />
+                          <span className="size-1.5 rounded-none bg-primary mt-1.5 shrink-0" />
                           <span className="text-foreground">{factor}</span>
                         </li>
                       ))}
@@ -154,7 +154,7 @@ function InsightsTab({ initialSuggestions }: { initialSuggestions: any[] }) {
                       variant="ghost"
                       onClick={() => handleAction(s.id, "dismissed")}
                       disabled={loadingId === s.id}
-                      className="text-xs text-muted-foreground rounded-xl"
+                      className="text-xs text-muted-foreground rounded-none"
                     >
                       Dismiss
                     </Button>
@@ -163,7 +163,7 @@ function InsightsTab({ initialSuggestions }: { initialSuggestions: any[] }) {
                       variant="outline"
                       onClick={() => handleAction(s.id, "later")}
                       disabled={loadingId === s.id}
-                      className="text-xs rounded-xl flex items-center gap-1.5"
+                      className="text-xs rounded-none flex items-center gap-1.5"
                     >
                       <Clock className="size-3.5" />
                       <span>Later</span>
@@ -172,7 +172,7 @@ function InsightsTab({ initialSuggestions }: { initialSuggestions: any[] }) {
                       size="sm"
                       onClick={() => handleAction(s.id, "accepted")}
                       disabled={loadingId === s.id}
-                      className="gap-1 text-xs rounded-xl font-semibold flex items-center"
+                      className="gap-1 text-xs rounded-none font-semibold flex items-center"
                     >
                       <CheckCircle2 className="size-3.5" />
                       <span>Accept</span>
@@ -181,7 +181,7 @@ function InsightsTab({ initialSuggestions }: { initialSuggestions: any[] }) {
                 ) : (
                   <span
                     className={cn(
-                      "inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full",
+                      "inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-none",
                       isAccepted
                         ? "bg-green-500/10 text-green-600"
                         : isLater
@@ -222,7 +222,7 @@ export function AiClient({ initialSuggestions, initialDaily, initialWeekly }: Ai
       </div>
 
       {/* Segmented Control Tabs */}
-      <div className="flex items-center gap-1.5 p-1 bg-muted/60 border rounded-xl overflow-x-auto">
+      <div className="flex items-center gap-1.5 p-1 bg-muted/60 border rounded-none overflow-x-auto">
         {TABS.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -232,7 +232,7 @@ export function AiClient({ initialSuggestions, initialDaily, initialWeekly }: Ai
               type="button"
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                "flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium transition-all whitespace-nowrap",
+                "flex items-center gap-2 px-3.5 py-2 rounded-none text-xs font-medium transition-all whitespace-nowrap",
                 isActive
                   ? "bg-background text-foreground shadow-sm font-semibold"
                   : "text-muted-foreground hover:text-foreground"

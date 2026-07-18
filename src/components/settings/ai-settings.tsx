@@ -68,7 +68,7 @@ export function AISettings({ initialSettings }: AISettingsProps) {
       </div>
 
       {/* Models & Keys */}
-      <div className="flex flex-col gap-4 border rounded-xl p-4 bg-card">
+      <div className="flex flex-col gap-4 border rounded-none p-4 bg-card">
         <h4 className="font-semibold text-sm flex items-center gap-2">
           <Key className="size-4 text-primary" />
           <span>OpenRouter & Groq API Access</span>
@@ -122,7 +122,7 @@ export function AISettings({ initialSettings }: AISettingsProps) {
       </div>
 
       {/* Behavior & Briefings */}
-      <div className="flex flex-col gap-4 border rounded-xl p-4 bg-card">
+      <div className="flex flex-col gap-4 border rounded-none p-4 bg-card">
         <h4 className="font-semibold text-sm flex items-center gap-2">
           <Sliders className="size-4 text-amber-500" />
           <span>Coaching & Briefing Preferences</span>

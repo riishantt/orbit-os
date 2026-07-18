@@ -20,12 +20,12 @@ export function BriefingClient({ initialDaily, initialWeekly }: BriefingClientPr
     <div className="flex flex-col gap-6 max-w-6xl mx-auto w-full">
       {/* Segmented Control Header */}
       <div className="flex items-center justify-between gap-4 border-b pb-4">
-        <div className="flex items-center gap-1.5 p-1 bg-muted/60 border rounded-xl">
+        <div className="flex items-center gap-1.5 p-1 bg-muted/60 border rounded-none">
           <button
             type="button"
             onClick={() => setActiveTab("daily")}
             className={cn(
-              "flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-all",
+              "flex items-center gap-2 px-4 py-2 rounded-none text-xs font-medium transition-all",
               activeTab === "daily"
                 ? "bg-background text-foreground shadow-sm font-semibold"
                 : "text-muted-foreground hover:text-foreground"
@@ -39,7 +39,7 @@ export function BriefingClient({ initialDaily, initialWeekly }: BriefingClientPr
             type="button"
             onClick={() => setActiveTab("weekly")}
             className={cn(
-              "flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-all",
+              "flex items-center gap-2 px-4 py-2 rounded-none text-xs font-medium transition-all",
               activeTab === "weekly"
                 ? "bg-background text-foreground shadow-sm font-semibold"
                 : "text-muted-foreground hover:text-foreground"
@@ -53,7 +53,7 @@ export function BriefingClient({ initialDaily, initialWeekly }: BriefingClientPr
         <button
           type="button"
           onClick={() => setEodOpen(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-primary-foreground font-semibold text-xs shadow-sm transition-transform hover:scale-105 active:scale-95"
+          className="flex items-center gap-2 px-4 py-2 rounded-none bg-primary text-primary-foreground font-semibold text-xs shadow-sm transition-transform hover:scale-105 active:scale-95"
         >
           <Moon className="size-4" />
           <span>Launch End-of-Day Review</span>

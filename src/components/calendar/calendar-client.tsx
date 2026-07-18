@@ -64,7 +64,7 @@ export function CalendarClient({ categories, allTasks, habits }: any) {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center bg-muted rounded-lg overflow-hidden border mr-2">
+          <div className="flex items-center bg-muted rounded-none overflow-hidden border mr-2">
             <button onClick={handlePrevMonth} className="px-2 py-1 hover:bg-background transition-colors border-r">
               <ChevronLeft className="size-4 text-muted-foreground" />
             </button>
@@ -76,7 +76,7 @@ export function CalendarClient({ categories, allTasks, habits }: any) {
             </button>
           </div>
 
-          <div className="flex items-center border rounded-md p-0.5 bg-muted/40 mr-2">
+          <div className="flex items-center border rounded-none p-0.5 bg-muted/40 mr-2">
             <button
               onClick={() => setView("month")}
               className={cn(
@@ -102,7 +102,7 @@ export function CalendarClient({ categories, allTasks, habits }: any) {
       </div>
 
       {view === "month" ? (
-        <div className="border rounded-xl bg-card overflow-hidden shadow-sm flex-1">
+        <div className="border rounded-none bg-card overflow-hidden shadow-sm flex-1">
           <div className="grid grid-cols-7 border-b bg-muted/30">
             {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
               <div key={d} className="p-2 text-center text-xs font-semibold text-muted-foreground border-r last:border-0">
@@ -123,7 +123,7 @@ export function CalendarClient({ categories, allTasks, habits }: any) {
               return (
                 <div key={d} className={cn("border-r border-b p-1 flex flex-col gap-1 overflow-hidden hover:bg-muted/10 transition-colors group", isToday && "bg-primary/5")}>
                   <div className="flex items-center justify-between px-1">
-                    <span className={cn("text-xs font-semibold", isToday ? "text-primary bg-primary/10 size-6 flex items-center justify-center rounded-full" : "text-muted-foreground")}>{d}</span>
+                    <span className={cn("text-xs font-semibold", isToday ? "text-primary bg-primary/10 size-6 flex items-center justify-center rounded-none" : "text-muted-foreground")}>{d}</span>
                   </div>
                   <div className="flex flex-col gap-1 overflow-y-auto no-scrollbar pb-1 px-0.5">
                     {events.slice(0, 4).map((evt, idx) => (
@@ -161,13 +161,13 @@ export function CalendarClient({ categories, allTasks, habits }: any) {
                 </div>
                 <div className="flex flex-col gap-2 flex-1">
                   {events.map((evt, idx) => (
-                    <div key={idx} className={cn("flex items-center gap-3 p-3 rounded-xl border bg-card", evt.occ.completed_at && "opacity-60")}>
+                    <div key={idx} className={cn("flex items-center gap-3 p-3 rounded-none border bg-card", evt.occ.completed_at && "opacity-60")}>
                       {evt.occ.completed_at ? <CheckCircle2 className="size-4 text-muted-foreground" /> : <Circle className="size-4 text-primary" />}
                       <span className={cn("text-sm font-medium", evt.occ.completed_at && "line-through text-muted-foreground")}>{evt.item.name}</span>
                       <div className="ml-auto flex items-center gap-2">
                         <span className="text-xs text-muted-foreground capitalize">{evt.type}</span>
                         {evt.item.category?.name && (
-                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-muted whitespace-nowrap">{evt.item.category.name}</span>
+                          <span className="text-[10px] px-2 py-0.5 rounded-none bg-muted whitespace-nowrap">{evt.item.category.name}</span>
                         )}
                       </div>
                     </div>

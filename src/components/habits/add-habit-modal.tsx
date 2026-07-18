@@ -126,7 +126,7 @@ export function AddHabitModal() {
                     key={c.value}
                     type="button"
                     onClick={() => setColor(c.value)}
-                    className="size-6 rounded-full transition-transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                    className="size-6 rounded-none transition-transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
                     style={{ backgroundColor: c.value }}
                     aria-label={c.label}
                   >

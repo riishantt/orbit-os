@@ -51,7 +51,7 @@ export function HabitTracker({ habits }: HabitTrackerProps) {
   }, []);
 
   return (
-    <div className="relative w-full overflow-auto rounded-xl border shadow-sm">
+    <div className="relative w-full overflow-auto rounded-none border shadow-sm">
       <table className="w-full caption-bottom text-sm bg-card">
         <colgroup>
           <col className="w-52" />
@@ -146,13 +146,13 @@ export function HabitTracker({ habits }: HabitTrackerProps) {
                             className="size-full flex items-center justify-center transition-colors hover:bg-primary/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                           >
                             {cell.completed ? (
-                              <span className="flex items-center justify-center size-6 rounded-full bg-primary/15 text-primary">
+                              <span className="flex items-center justify-center size-6 rounded-none bg-primary/15 text-primary">
                                 <Check className="size-3.5 stroke-[3]" />
                               </span>
                             ) : cell.skipped ? (
-                              <span className="size-2 rounded-full bg-muted-foreground/30" />
+                              <span className="size-2 rounded-none bg-muted-foreground/30" />
                             ) : (
-                              <span className="size-2 rounded-full border border-border" />
+                              <span className="size-2 rounded-none border border-border" />
                             )}
                           </button>
                         ) : (

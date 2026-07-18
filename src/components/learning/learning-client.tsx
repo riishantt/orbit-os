@@ -50,8 +50,8 @@ export function LearningClient({ resources }: LearningClientProps) {
 
       {/* Summary Statistics */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="border rounded-xl bg-card p-4 flex items-center gap-3.5 shadow-sm">
-          <div className="p-3 rounded-lg bg-blue-500/10 text-blue-500">
+        <div className="border rounded-none bg-card p-4 flex items-center gap-3.5 shadow-sm">
+          <div className="p-3 rounded-none bg-blue-500/10 text-blue-500">
             <Video className="w-5 h-5" />
           </div>
           <div>
@@ -60,8 +60,8 @@ export function LearningClient({ resources }: LearningClientProps) {
           </div>
         </div>
 
-        <div className="border rounded-xl bg-card p-4 flex items-center gap-3.5 shadow-sm">
-          <div className="p-3 rounded-lg bg-emerald-500/10 text-emerald-500">
+        <div className="border rounded-none bg-card p-4 flex items-center gap-3.5 shadow-sm">
+          <div className="p-3 rounded-none bg-emerald-500/10 text-emerald-500">
             <CheckCircle2 className="w-5 h-5" />
           </div>
           <div>
@@ -72,8 +72,8 @@ export function LearningClient({ resources }: LearningClientProps) {
           </div>
         </div>
 
-        <div className="border rounded-xl bg-card p-4 flex items-center gap-3.5 shadow-sm">
-          <div className="p-3 rounded-lg bg-yellow-500/10 text-yellow-500">
+        <div className="border rounded-none bg-card p-4 flex items-center gap-3.5 shadow-sm">
+          <div className="p-3 rounded-none bg-yellow-500/10 text-yellow-500">
             <Clock className="w-5 h-5" />
           </div>
           <div>
@@ -90,7 +90,7 @@ export function LearningClient({ resources }: LearningClientProps) {
         <div className="flex items-center gap-2 border-b pb-3">
           <button
             onClick={() => setFilter("all")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+            className={`px-3 py-1.5 rounded-none text-xs font-semibold transition-colors ${
               filter === "all" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -98,7 +98,7 @@ export function LearningClient({ resources }: LearningClientProps) {
           </button>
           <button
             onClick={() => setFilter("in_progress")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+            className={`px-3 py-1.5 rounded-none text-xs font-semibold transition-colors ${
               filter === "in_progress" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -106,7 +106,7 @@ export function LearningClient({ resources }: LearningClientProps) {
           </button>
           <button
             onClick={() => setFilter("completed")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+            className={`px-3 py-1.5 rounded-none text-xs font-semibold transition-colors ${
               filter === "completed" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -117,7 +117,7 @@ export function LearningClient({ resources }: LearningClientProps) {
 
       {/* Resource List / Empty State */}
       {filteredResources.length === 0 ? (
-        <Empty className="py-16 border rounded-xl bg-card/40">
+        <Empty className="py-16 border rounded-none bg-card/40">
           <div className="flex flex-col items-center text-center gap-2 max-w-md">
             <Sparkles className="w-8 h-8 text-yellow-500 mb-1" />
             <h3 className="font-semibold text-lg text-foreground">No learning resources found</h3>

@@ -246,11 +246,11 @@ export function NotificationsSettings({
       </div>
 
       {/* Push Status Banner */}
-      <div className="p-5 rounded-2xl border bg-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="p-5 rounded-none border bg-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           <div
             className={cn(
-              "size-11 rounded-2xl flex items-center justify-center shrink-0 transition-colors",
+              "size-11 rounded-none flex items-center justify-center shrink-0 transition-colors",
               pushEnabled ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground"
             )}
           >
@@ -270,14 +270,14 @@ export function NotificationsSettings({
           onClick={handleTogglePush}
           disabled={loading || permState === "not_supported" || permState === "denied"}
           variant={pushEnabled ? "outline" : "default"}
-          className="rounded-xl font-semibold shrink-0 gap-2 text-xs h-10"
+          className="rounded-none font-semibold shrink-0 gap-2 text-xs h-10"
         >
           <span>{pushEnabled ? "Disable Push Alerts" : "Enable Web Push Alerts"}</span>
         </Button>
       </div>
 
       {/* iOS PWA Requirement Note */}
-      <div className="p-4 rounded-2xl border border-amber-500/30 bg-amber-500/5 flex items-start gap-3 text-xs text-muted-foreground">
+      <div className="p-4 rounded-none border border-amber-500/30 bg-amber-500/5 flex items-start gap-3 text-xs text-muted-foreground">
         <Smartphone className="size-5 text-amber-500 shrink-0 mt-0.5" />
         <div className="flex flex-col gap-1">
           <span className="font-semibold text-foreground">Important Note for iPhone & iPad Users</span>
@@ -288,7 +288,7 @@ export function NotificationsSettings({
       </div>
 
       {/* Scheduling Preferences Form */}
-      <form onSubmit={handleSaveSettings} className="flex flex-col gap-6 border rounded-2xl p-6 bg-card">
+      <form onSubmit={handleSaveSettings} className="flex flex-col gap-6 border rounded-none p-6 bg-card">
         <h4 className="font-semibold text-sm flex items-center gap-2 text-foreground border-b pb-3">
           <Clock className="size-4 text-primary" />
           <span>Reminder Delivery Rules</span>
@@ -365,7 +365,7 @@ export function NotificationsSettings({
                   type="button"
                   onClick={() => setPriority(p.id)}
                   className={cn(
-                    "p-2.5 rounded-xl border text-xs font-medium flex items-center justify-center gap-2 transition-all",
+                    "p-2.5 rounded-none border text-xs font-medium flex items-center justify-center gap-2 transition-all",
                     priority === p.id
                       ? "bg-primary text-primary-foreground font-semibold shadow-sm"
                       : "bg-background hover:bg-muted"
@@ -380,7 +380,7 @@ export function NotificationsSettings({
         </Field>
 
         <div className="pt-4 border-t flex justify-end">
-          <Button type="submit" disabled={loading} className="font-semibold px-6 rounded-xl">
+          <Button type="submit" disabled={loading} className="font-semibold px-6 rounded-none">
             {loading ? "Saving..." : "Save Notification Preferences"}
           </Button>
         </div>

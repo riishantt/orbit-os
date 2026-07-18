@@ -201,7 +201,7 @@ export function AddLearningModal() {
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-muted/40 p-3.5 rounded-lg border border-border/60">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-muted/40 p-3.5 rounded-none border border-border/60">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="totalUnits" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 How many videos / units?
@@ -277,7 +277,7 @@ export function AddLearningModal() {
             />
           </div>
 
-          <div className="flex items-center gap-2 p-3 rounded-md bg-accent/20 border border-accent/40 mt-1">
+          <div className="flex items-center gap-2 p-3 rounded-none bg-accent/20 border border-accent/40 mt-1">
             <input
               type="checkbox"
               id="autoSchedule"

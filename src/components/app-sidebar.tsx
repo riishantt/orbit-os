@@ -89,9 +89,9 @@ export function AppSidebar() {
           href="/"
           aria-label="Orbit Home"
           onClick={closeMobileSidebar}
-          className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left outline-hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+          className="flex w-full items-center gap-2 rounded-none px-2 py-1.5 text-left outline-hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
         >
-          <div className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground font-semibold">
+          <div className="flex size-8 items-center justify-center rounded-none bg-primary text-primary-foreground font-semibold">
             O
           </div>
           <span className="font-semibold group-data-[collapsible=icon]:hidden">

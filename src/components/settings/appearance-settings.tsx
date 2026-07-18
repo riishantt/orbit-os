@@ -44,7 +44,7 @@ export function AppearanceSettings() {
       </div>
 
       {/* Theme Selector */}
-      <div className="flex flex-col gap-4 border rounded-xl p-4 bg-card">
+      <div className="flex flex-col gap-4 border rounded-none p-4 bg-card">
         <div>
           <h4 className="font-semibold text-sm">Theme Mode</h4>
           <p className="text-xs text-muted-foreground">
@@ -61,7 +61,7 @@ export function AppearanceSettings() {
             <label
               htmlFor="theme-light"
               className={cn(
-                "flex flex-col justify-between rounded-xl border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer transition-all",
+                "flex flex-col justify-between rounded-none border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer transition-all",
                 theme === "light" && "border-primary bg-accent/30 shadow-sm"
               )}
             >
@@ -80,7 +80,7 @@ export function AppearanceSettings() {
             <label
               htmlFor="theme-dark"
               className={cn(
-                "flex flex-col justify-between rounded-xl border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer transition-all",
+                "flex flex-col justify-between rounded-none border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer transition-all",
                 theme === "dark" && "border-primary bg-accent/30 shadow-sm"
               )}
             >
@@ -99,7 +99,7 @@ export function AppearanceSettings() {
             <label
               htmlFor="theme-system"
               className={cn(
-                "flex flex-col justify-between rounded-xl border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer transition-all",
+                "flex flex-col justify-between rounded-none border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer transition-all",
                 theme === "system" && "border-primary bg-accent/30 shadow-sm"
               )}
             >
@@ -120,7 +120,7 @@ export function AppearanceSettings() {
             {[1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="h-28 rounded-xl border-2 border-muted bg-popover/50 animate-pulse"
+                className="h-28 rounded-none border-2 border-muted bg-popover/50 animate-pulse"
               />
             ))}
           </div>
@@ -128,7 +128,7 @@ export function AppearanceSettings() {
       </div>
 
       {/* Density Selector */}
-      <div className="flex flex-col gap-4 border rounded-xl p-4 bg-card">
+      <div className="flex flex-col gap-4 border rounded-none p-4 bg-card">
         <div>
           <h4 className="font-semibold text-sm">Interface Density</h4>
           <p className="text-xs text-muted-foreground">
@@ -144,7 +144,7 @@ export function AppearanceSettings() {
           <label
             htmlFor="density-comfortable"
             className={cn(
-              "flex flex-col justify-between rounded-xl border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer transition-all",
+              "flex flex-col justify-between rounded-none border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer transition-all",
               density === "comfortable" && "border-primary bg-accent/30 shadow-sm"
             )}
           >
@@ -163,7 +163,7 @@ export function AppearanceSettings() {
           <label
             htmlFor="density-compact"
             className={cn(
-              "flex flex-col justify-between rounded-xl border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer transition-all",
+              "flex flex-col justify-between rounded-none border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer transition-all",
               density === "compact" && "border-primary bg-accent/30 shadow-sm"
             )}
           >

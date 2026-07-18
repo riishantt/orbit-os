@@ -114,9 +114,9 @@ export function NotesClient({ initialNotes }: NotesClientProps) {
 
       {/* Notes List */}
       {filteredNotes.length === 0 ? (
-        <Empty className="py-16 border rounded-xl bg-card/40">
+        <Empty className="py-16 border rounded-none bg-card/40">
           <div className="flex flex-col items-center text-center gap-2 max-w-sm">
-            <div className="p-3 rounded-full bg-muted text-muted-foreground mb-1">
+            <div className="p-3 rounded-none bg-muted text-muted-foreground mb-1">
               <StickyNote className="size-6" />
             </div>
             <h3 className="font-semibold text-lg text-foreground">

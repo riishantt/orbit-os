@@ -75,7 +75,7 @@ export function DailyFlowHeader({ filters, onChange, completedStats, currentDate
         <div>
           <div className="flex items-center gap-3 mb-1">
             <h1 className="text-2xl font-bold tracking-tight text-foreground">Daily Flow</h1>
-            <div className="flex items-center bg-muted rounded-lg overflow-hidden border">
+            <div className="flex items-center bg-muted rounded-none overflow-hidden border">
               <button disabled={isPending} onClick={handlePrevDay} className="px-2 py-1 hover:bg-background transition-colors border-r disabled:opacity-50" aria-label="Previous Day">
                 <ChevronLeft className="size-4 text-muted-foreground" />
               </button>
@@ -110,16 +110,16 @@ export function DailyFlowHeader({ filters, onChange, completedStats, currentDate
           </p>
         </div>
 
-        <div className="flex items-center gap-3 bg-secondary/50 px-3.5 py-2 rounded-xl border border-border/50 self-start sm:self-auto">
+        <div className="flex items-center gap-3 bg-secondary/50 px-3.5 py-2 rounded-none border border-border/50 self-start sm:self-auto">
           <div className="flex flex-col">
             <span className="text-xs font-medium text-muted-foreground">Today's Progress</span>
             <span className="text-sm font-bold text-foreground">
               {completedStats.done} / {completedStats.total} ({pct}%)
             </span>
           </div>
-          <div className="w-20 bg-muted rounded-full h-2 overflow-hidden">
+          <div className="w-20 bg-muted rounded-none h-2 overflow-hidden">
             <div
-              className="bg-primary h-full transition-all duration-500 rounded-full"
+              className="bg-primary h-full transition-all duration-500 rounded-none"
               style={{ width: `${pct}%` }}
             />
           </div>

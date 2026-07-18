@@ -29,7 +29,7 @@ export function HabitCard({ habit }: HabitCardProps) {
 
   return (
     <div
-      className="group relative flex rounded-xl border border-border/80 bg-card transition-all hover:border-border hover:shadow-md overflow-hidden"
+      className="group relative flex rounded-none border border-border/80 bg-card transition-all hover:border-border hover:shadow-md overflow-hidden"
       style={{ borderTopColor: color, borderTopWidth: "4px" }}
     >
       <div className="flex-1 flex flex-col gap-2 p-4">
@@ -47,7 +47,7 @@ export function HabitCard({ habit }: HabitCardProps) {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-md bg-secondary text-secondary-foreground font-medium">
+          <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-none bg-secondary text-secondary-foreground font-medium">
             <span>{blockIcon}</span>
             <span>{blockLabel}</span>
           </span>
@@ -58,7 +58,7 @@ export function HabitCard({ habit }: HabitCardProps) {
               return (
                 <span
                   key={d.value}
-                  className={`size-5 rounded-full flex items-center justify-center text-[10px] font-semibold ${
+                  className={`size-5 rounded-none flex items-center justify-center text-[10px] font-semibold ${
                     active
                       ? "bg-primary/15 text-primary"
                       : "text-muted-foreground/30"

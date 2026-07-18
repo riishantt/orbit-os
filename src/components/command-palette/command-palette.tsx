@@ -271,7 +271,7 @@ export function GlobalCommandPalette({ categories }: { categories: CategoryTreeI
           setSearchOpen(true);
         }}
         aria-label="Search Orbit"
-        className="md:hidden size-9 rounded-xl text-muted-foreground hover:text-foreground"
+        className="md:hidden size-9 rounded-none text-muted-foreground hover:text-foreground"
       >
         <Search className="size-5" />
       </Button>
@@ -282,22 +282,22 @@ export function GlobalCommandPalette({ categories }: { categories: CategoryTreeI
           {/* Standalone Voice Button */}
           <div className="fixed bottom-22 right-6 z-50 flex items-center gap-2.5">
             {isRecording && (
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-destructive text-destructive-foreground text-xs font-semibold shadow-lg animate-in fade-in slide-in-from-right-2">
-                <span className="size-2 rounded-full bg-white animate-ping" />
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-none bg-destructive text-destructive-foreground text-xs font-semibold shadow-lg animate-in fade-in slide-in-from-right-2">
+                <span className="size-2 rounded-none bg-white animate-ping" />
                 <span>Listening... Tap mic to transcribe</span>
                 <button
                   type="button"
                   onClick={cancelRecording}
                   aria-label="Cancel transcription"
                   title="Cancel transcription"
-                  className="rounded-full p-0.5 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                  className="rounded-none p-0.5 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
                 >
                   <X className="size-3.5" />
                 </button>
               </div>
             )}
             {capturing && (
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary text-primary-foreground text-xs font-semibold shadow-lg animate-in fade-in slide-in-from-right-2">
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-none bg-primary text-primary-foreground text-xs font-semibold shadow-lg animate-in fade-in slide-in-from-right-2">
                 <Sparkles className="size-3.5 animate-spin" />
                 <span>Capturing...</span>
               </div>
@@ -309,7 +309,7 @@ export function GlobalCommandPalette({ categories }: { categories: CategoryTreeI
               title="Voice Quick Capture"
               size="icon"
               className={cn(
-                "size-12 rounded-full shadow-xl transition-all duration-200 focus-visible:ring-4",
+                "size-12 rounded-none shadow-xl transition-all duration-200 focus-visible:ring-4",
                 isRecording
                   ? "bg-destructive text-destructive-foreground ring-destructive/40 animate-pulse scale-105 hover:bg-destructive"
                   : "bg-secondary text-secondary-foreground border border-border/60 hover:bg-secondary/80 hover:scale-105 active:scale-95 focus-visible:ring-secondary/30"
@@ -329,7 +329,7 @@ export function GlobalCommandPalette({ categories }: { categories: CategoryTreeI
             aria-label="Quick Capture Task"
             title="Quick Capture Task"
             size="icon"
-            className="fixed bottom-6 right-6 z-50 size-14 rounded-full shadow-xl transition-transform hover:scale-105 active:scale-95 focus-visible:ring-4 focus-visible:ring-primary/30"
+            className="fixed bottom-6 right-6 z-50 size-14 rounded-none shadow-xl transition-transform hover:scale-105 active:scale-95 focus-visible:ring-4 focus-visible:ring-primary/30"
           >
             <Plus className="size-6 stroke-[2.5]" />
           </Button>
@@ -338,7 +338,7 @@ export function GlobalCommandPalette({ categories }: { categories: CategoryTreeI
 
       {/* 1. Search-Only Dialog */}
       <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
-        <DialogContent className="max-w-xl p-0 overflow-hidden rounded-2xl gap-0 border bg-card">
+        <DialogContent className="max-w-xl p-0 overflow-hidden rounded-none gap-0 border bg-card">
           <DialogHeader className="p-4 pb-2 border-b">
             <DialogTitle className="sr-only">Search Orbit</DialogTitle>
             <div className="flex items-center gap-3">
@@ -361,7 +361,7 @@ export function GlobalCommandPalette({ categories }: { categories: CategoryTreeI
                   size="sm"
                   onClick={() => setSearchFilter(chip.id)}
                   className={cn(
-                    "h-auto px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap",
+                    "h-auto px-2.5 py-1 rounded-none text-xs font-medium whitespace-nowrap",
                     searchFilter === chip.id
                       ? "bg-primary text-primary-foreground font-semibold hover:bg-primary/90"
                       : "bg-muted/60 text-muted-foreground hover:bg-muted"
@@ -391,10 +391,10 @@ export function GlobalCommandPalette({ categories }: { categories: CategoryTreeI
                       setSearchOpen(false);
                       router.push(item.url);
                     }}
-                    className="flex items-center justify-between w-full h-auto p-2.5 rounded-xl hover:bg-muted/60 text-left font-normal group"
+                    className="flex items-center justify-between w-full h-auto p-2.5 rounded-none hover:bg-muted/60 text-left font-normal group"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
+                      <div className="size-8 rounded-none bg-primary/10 flex items-center justify-center text-primary shrink-0">
                         {item.type === "task" && <ListTodo className="size-4" />}
                         {item.type === "habit" && <Flame className="size-4 text-amber-500" />}
                         {item.type === "note" && <FileText className="size-4" />}
@@ -429,7 +429,7 @@ export function GlobalCommandPalette({ categories }: { categories: CategoryTreeI
 
       {/* 2. Minimal Capture Dialog */}
       <Dialog open={captureOpen} onOpenChange={setCaptureOpen}>
-        <DialogContent className="max-w-md p-5 rounded-2xl gap-4 border bg-card">
+        <DialogContent className="max-w-md p-5 rounded-none gap-4 border bg-card">
           <DialogHeader className="p-0">
             <DialogTitle className="text-base font-semibold text-foreground">Quick Capture</DialogTitle>
           </DialogHeader>
@@ -445,7 +445,7 @@ export function GlobalCommandPalette({ categories }: { categories: CategoryTreeI
                 }
               }}
               rows={4}
-              className="resize-none rounded-xl text-sm p-3 focus-visible:ring-primary/40"
+              className="resize-none rounded-none text-sm p-3 focus-visible:ring-primary/40"
             />
             <div className="flex items-center justify-end gap-2 pt-1">
               <Button
@@ -456,7 +456,7 @@ export function GlobalCommandPalette({ categories }: { categories: CategoryTreeI
                   setCaptureOpen(false);
                   setCaptureText("");
                 }}
-                className="rounded-xl px-4 text-xs font-medium"
+                className="rounded-none px-4 text-xs font-medium"
               >
                 Cancel
               </Button>
@@ -465,7 +465,7 @@ export function GlobalCommandPalette({ categories }: { categories: CategoryTreeI
                 size="sm"
                 onClick={() => submitCapture(captureText)}
                 disabled={capturing || !captureText.trim()}
-                className="rounded-xl px-5 text-xs font-semibold gap-1.5"
+                className="rounded-none px-5 text-xs font-semibold gap-1.5"
               >
                 {capturing ? (
                   <>

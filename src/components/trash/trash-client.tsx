@@ -121,7 +121,7 @@ export function TrashClient({ initialItems }: TrashClientProps) {
             variant="destructive"
             size="sm"
             onClick={() => setEmptyConfirmOpen(true)}
-            className="gap-2 rounded-xl text-xs font-semibold shrink-0"
+            className="gap-2 rounded-none text-xs font-semibold shrink-0"
           >
             <Trash2 className="size-3.5" />
             <span>Empty Trash ({items.length})</span>
@@ -137,18 +137,18 @@ export function TrashClient({ initialItems }: TrashClientProps) {
             placeholder="Search deleted items by name..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="pl-10 h-10 rounded-xl"
+            className="pl-10 h-10 rounded-none"
           />
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto p-1 bg-muted/60 rounded-xl">
+        <div className="flex items-center gap-1.5 overflow-x-auto p-1 bg-muted/60 rounded-none">
           {FILTER_CHIPS.map((chip) => (
             <button
               key={chip.id}
               type="button"
               onClick={() => setFilter(chip.id)}
               className={cn(
-                "px-3 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap",
+                "px-3 py-1.5 rounded-none text-xs font-medium transition-all whitespace-nowrap",
                 filter === chip.id
                   ? "bg-background text-foreground shadow-sm font-semibold"
                   : "text-muted-foreground hover:text-foreground"
@@ -162,8 +162,8 @@ export function TrashClient({ initialItems }: TrashClientProps) {
 
       {/* Items List */}
       {filteredItems.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 border rounded-2xl bg-card/40 text-center gap-3">
-          <div className="size-12 rounded-full bg-muted flex items-center justify-center text-muted-foreground">
+        <div className="flex flex-col items-center justify-center py-20 border rounded-none bg-card/40 text-center gap-3">
+          <div className="size-12 rounded-none bg-muted flex items-center justify-center text-muted-foreground">
             <Trash2 className="size-6" />
           </div>
           <div className="flex flex-col gap-1">
@@ -183,10 +183,10 @@ export function TrashClient({ initialItems }: TrashClientProps) {
             return (
               <div
                 key={item.id}
-                className="p-4 rounded-2xl border bg-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors hover:border-primary/30"
+                className="p-4 rounded-none border bg-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors hover:border-primary/30"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="size-10 rounded-xl bg-destructive/10 flex items-center justify-center text-destructive shrink-0">
+                  <div className="size-10 rounded-none bg-destructive/10 flex items-center justify-center text-destructive shrink-0">
                     {item.entity_type === "tasks" && <ListTodo className="size-5" />}
                     {item.entity_type === "habits" && <Flame className="size-5 text-amber-500" />}
                     {item.entity_type === "categories" && <FolderTree className="size-5" />}
@@ -197,7 +197,7 @@ export function TrashClient({ initialItems }: TrashClientProps) {
                   <div className="flex flex-col gap-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-bold text-foreground truncate">{item.name_snapshot}</span>
-                      <span className="text-[10px] uppercase font-mono px-2 py-0.2 rounded-full bg-muted font-bold text-muted-foreground">
+                      <span className="text-[10px] uppercase font-mono px-2 py-0.2 rounded-none bg-muted font-bold text-muted-foreground">
                         {item.entity_type}
                       </span>
                     </div>
@@ -221,7 +221,7 @@ export function TrashClient({ initialItems }: TrashClientProps) {
                     variant="outline"
                     onClick={() => handleRestore(item.id, item.name_snapshot)}
                     disabled={loadingId === item.id}
-                    className="gap-1.5 rounded-xl text-xs font-semibold"
+                    className="gap-1.5 rounded-none text-xs font-semibold"
                   >
                     <RotateCcw className="size-3.5 text-primary" />
                     <span>Restore</span>
@@ -231,7 +231,7 @@ export function TrashClient({ initialItems }: TrashClientProps) {
                     variant="ghost"
                     onClick={() => handlePurge(item.id, item.name_snapshot)}
                     disabled={loadingId === item.id}
-                    className="text-xs text-muted-foreground hover:text-destructive rounded-xl"
+                    className="text-xs text-muted-foreground hover:text-destructive rounded-none"
                   >
                     Purge Now
                   </Button>
@@ -244,7 +244,7 @@ export function TrashClient({ initialItems }: TrashClientProps) {
 
       {/* Empty Confirmation Modal */}
       <Dialog open={emptyConfirmOpen} onOpenChange={setEmptyConfirmOpen}>
-        <DialogContent className="max-w-md p-6 rounded-2xl">
+        <DialogContent className="max-w-md p-6 rounded-none">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
               <AlertTriangle className="size-5" />

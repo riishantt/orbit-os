@@ -57,7 +57,7 @@ export function CategoryPicker({
                 <span className="flex items-center gap-2">
                   {c.color && (
                     <span
-                      className="size-2 rounded-full shrink-0"
+                      className="size-2 rounded-none shrink-0"
                       style={{ backgroundColor: c.color }}
                     />
                   )}
@@ -139,7 +139,7 @@ export function CategoryPicker({
               >
                 {cat.color && (
                   <span
-                    className="size-2 rounded-full shrink-0"
+                    className="size-2 rounded-none shrink-0"
                     style={{ backgroundColor: cat.color }}
                   />
                 )}

@@ -44,7 +44,7 @@ export function TaskRow({ occurrence, isRolledOver, originalBlock, currentDate }
   return (
     <div
       className={cn(
-        "group flex items-center justify-between gap-3 rounded-lg border bg-card px-3.5 py-2.5 transition-all hover:border-border/80",
+        "group flex items-center justify-between gap-3 rounded-none border bg-card px-3.5 py-2.5 transition-all hover:border-border/80",
         isCompleted && "bg-muted/40 opacity-65 border-border/40"
       )}
       style={{ borderLeftColor: catColor, borderLeftWidth: "4px" }}
@@ -56,7 +56,7 @@ export function TaskRow({ occurrence, isRolledOver, originalBlock, currentDate }
           onClick={handleToggle}
           disabled={loading}
           className={cn(
-            "relative after:absolute after:-inset-3 size-5 rounded-md border flex items-center justify-center shrink-0 transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1",
+            "relative after:absolute after:-inset-3 size-5 rounded-none border flex items-center justify-center shrink-0 transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1",
             isCompleted
               ? "bg-primary border-primary text-primary-foreground"
               : "border-input hover:border-primary/60 bg-background"

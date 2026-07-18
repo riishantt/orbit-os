@@ -101,7 +101,7 @@ export function ChatTab() {
   };
 
   return (
-    <div className="flex flex-col h-[650px] border rounded-2xl bg-card overflow-hidden">
+    <div className="flex flex-col h-[650px] border rounded-none bg-card overflow-hidden">
       {/* Messages Feed */}
       <div className="flex-1 overflow-y-auto p-4 md:p-6 flex flex-col gap-6">
         {messages.map((m) => (
@@ -114,7 +114,7 @@ export function ChatTab() {
           >
             <div
               className={cn(
-                "size-8 rounded-full flex items-center justify-center shrink-0",
+                "size-8 rounded-none flex items-center justify-center shrink-0",
                 m.role === "user" ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary"
               )}
             >
@@ -124,7 +124,7 @@ export function ChatTab() {
             <div className="flex flex-col gap-3 min-w-0">
               <div
                 className={cn(
-                  "p-4 rounded-2xl text-sm leading-relaxed",
+                  "p-4 rounded-none text-sm leading-relaxed",
                   m.role === "user"
                     ? "bg-primary text-primary-foreground rounded-tr-none font-medium"
                     : "bg-muted/50 text-foreground border rounded-tl-none"
@@ -135,7 +135,7 @@ export function ChatTab() {
 
               {/* Execution Plan Card */}
               {m.executionPlan && m.executionPlan.length > 0 && (
-                <div className="border rounded-2xl p-4 bg-background shadow-sm flex flex-col gap-3">
+                <div className="border rounded-none p-4 bg-background shadow-sm flex flex-col gap-3">
                   <div className="flex items-center justify-between border-b pb-2">
                     <span className="font-semibold text-xs uppercase tracking-wider flex items-center gap-1.5 text-primary">
                       <Layers className="size-3.5" />
@@ -146,7 +146,7 @@ export function ChatTab() {
                         <CheckCircle2 className="size-3.5" /> Executed
                       </span>
                     ) : (
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 font-medium">
+                      <span className="text-[10px] px-2 py-0.5 rounded-none bg-amber-500/10 text-amber-600 font-medium">
                         Requires Confirmation
                       </span>
                     )}
@@ -159,7 +159,7 @@ export function ChatTab() {
                         <div
                           key={step.id}
                           className={cn(
-                            "p-3 rounded-xl border text-xs flex flex-col gap-1",
+                            "p-3 rounded-none border text-xs flex flex-col gap-1",
                             isDestructive
                               ? "bg-destructive/5 border-destructive/20 text-destructive"
                               : "bg-muted/40"
@@ -241,7 +241,7 @@ export function ChatTab() {
             onClick={cancelRecording}
             aria-label="Cancel transcription"
             title="Cancel transcription"
-            className="rounded-xl shrink-0"
+            className="rounded-none shrink-0"
           >
             <X className="size-4" />
           </Button>
@@ -251,7 +251,7 @@ export function ChatTab() {
           variant={isRecording ? "destructive" : "outline"}
           size="icon"
           onClick={toggleVoice}
-          className={cn("rounded-xl shrink-0 transition-all", isRecording && "animate-pulse ring-4 ring-destructive/30")}
+          className={cn("rounded-none shrink-0 transition-all", isRecording && "animate-pulse ring-4 ring-destructive/30")}
           title="Voice input via Web Speech / Groq Whisper"
         >
           <Mic className="size-4" />
@@ -262,13 +262,13 @@ export function ChatTab() {
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && handleSend()}
           disabled={loading}
-          className="rounded-xl border shadow-sm h-10"
+          className="rounded-none border shadow-sm h-10"
         />
         <Button
           type="button"
           onClick={() => handleSend()}
           disabled={!input.trim() || loading}
-          className="rounded-xl gap-2 shrink-0 h-10 px-4 font-semibold"
+          className="rounded-none gap-2 shrink-0 h-10 px-4 font-semibold"
         >
           <Send className="size-4" />
           <span className="hidden sm:inline">Send</span>

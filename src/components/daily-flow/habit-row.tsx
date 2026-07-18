@@ -59,7 +59,7 @@ export function HabitRow({ occurrence }: HabitRowProps) {
 
   if (isSkipped) {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed bg-muted/20 px-3.5 py-2 opacity-60 hover:opacity-100 transition-opacity">
+      <div className="flex items-center justify-between gap-3 rounded-none border border-dashed bg-muted/20 px-3.5 py-2 opacity-60 hover:opacity-100 transition-opacity">
         <span className="text-sm line-through text-muted-foreground">{habit.name}</span>
         <div className="flex items-center gap-3">
           <span className="text-[10px] uppercase font-mono text-muted-foreground">Skipped</span>
@@ -79,7 +79,7 @@ export function HabitRow({ occurrence }: HabitRowProps) {
   return (
     <div
       className={cn(
-        "group flex items-center justify-between gap-3 rounded-lg border bg-card px-3.5 py-2.5 transition-all hover:border-border/80",
+        "group flex items-center justify-between gap-3 rounded-none border bg-card px-3.5 py-2.5 transition-all hover:border-border/80",
         isCompleted && "bg-muted/40 opacity-65 border-border/40"
       )}
       style={{ borderLeftColor: color, borderLeftWidth: "4px" }}
@@ -91,7 +91,7 @@ export function HabitRow({ occurrence }: HabitRowProps) {
           onClick={handleToggleComplete}
           disabled={loading}
           className={cn(
-            "relative after:absolute after:-inset-3 size-5 rounded-md border flex items-center justify-center shrink-0 transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1",
+            "relative after:absolute after:-inset-3 size-5 rounded-none border flex items-center justify-center shrink-0 transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1",
             isCompleted
               ? "bg-primary border-primary text-primary-foreground"
               : "border-input hover:border-primary/60 bg-background"
@@ -123,7 +123,7 @@ export function HabitRow({ occurrence }: HabitRowProps) {
           onClick={handleSkip}
           disabled={loading}
           title="Skip habit for today"
-          className="relative after:absolute after:-inset-3 size-6 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive flex items-center justify-center transition-colors opacity-70 group-hover:opacity-100"
+          className="relative after:absolute after:-inset-3 size-6 rounded-none hover:bg-destructive/10 text-muted-foreground hover:text-destructive flex items-center justify-center transition-colors opacity-70 group-hover:opacity-100"
           aria-label="Skip habit"
         >
           <X className="size-3.5" />

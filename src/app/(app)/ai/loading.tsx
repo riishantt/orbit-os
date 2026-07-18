@@ -12,7 +12,7 @@ export default function AiLoading() {
         <Skeleton className="h-9 w-24" />
         <Skeleton className="h-9 w-24" />
       </div>
-      <Skeleton className="h-96 w-full rounded-xl" />
+      <Skeleton className="h-96 w-full rounded-none" />
     </div>
   );
 }

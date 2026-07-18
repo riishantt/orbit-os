@@ -497,7 +497,7 @@ export function AddTaskModal({ categories, open: openProp, onOpenChange, initial
                       aria-label={colorOption.label}
                       aria-pressed={newCategoryColor === colorOption.value}
                       onClick={() => setNewCategoryColor(colorOption.value)}
-                      className="size-7 rounded-full ring-offset-background transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[selected=true]:ring-2 data-[selected=true]:ring-ring"
+                      className="size-7 rounded-none ring-offset-background transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[selected=true]:ring-2 data-[selected=true]:ring-ring"
                       data-selected={newCategoryColor === colorOption.value}
                       style={{ backgroundColor: colorOption.value }}
                     />

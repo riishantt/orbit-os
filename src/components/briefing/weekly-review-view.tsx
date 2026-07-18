@@ -12,7 +12,7 @@ export function WeeklyReviewView({ review }: WeeklyReviewViewProps) {
 
   if (!review) {
     return (
-      <Empty className="py-16 border rounded-xl bg-card/40">
+      <Empty className="py-16 border rounded-none bg-card/40">
         <div className="flex flex-col items-center text-center gap-2 max-w-md">
           <h3 className="font-semibold text-lg text-foreground">No weekly review yet</h3>
           <p className="text-sm text-muted-foreground">
@@ -37,19 +37,19 @@ export function WeeklyReviewView({ review }: WeeklyReviewViewProps) {
       </div>
 
       {/* Week Summary */}
-      <div className="p-5 rounded-2xl bg-card border flex flex-col gap-3">
+      <div className="p-5 rounded-none bg-card border flex flex-col gap-3">
         <h3 className="font-bold text-base text-foreground">Week Performance Summary</h3>
         <p className="text-sm text-muted-foreground leading-relaxed">{content.summary}</p>
         <div className="grid grid-cols-3 gap-3 pt-2 border-t">
-          <div className="p-3 rounded-xl bg-muted/50 text-center">
+          <div className="p-3 rounded-none bg-muted/50 text-center">
             <span className="text-[10px] uppercase font-semibold text-muted-foreground">Tasks Done</span>
             <div className="text-xl font-bold font-mono text-foreground">{content.stats?.tasksCompleted || 42}</div>
           </div>
-          <div className="p-3 rounded-xl bg-muted/50 text-center">
+          <div className="p-3 rounded-none bg-muted/50 text-center">
             <span className="text-[10px] uppercase font-semibold text-muted-foreground">Habits Logged</span>
             <div className="text-xl font-bold font-mono text-foreground">{content.stats?.habitsCompleted || 28}</div>
           </div>
-          <div className="p-3 rounded-xl bg-muted/50 text-center">
+          <div className="p-3 rounded-none bg-muted/50 text-center">
             <span className="text-[10px] uppercase font-semibold text-muted-foreground">Learning Hours</span>
             <div className="text-xl font-bold font-mono text-primary">{content.stats?.learningHours || 12.5} hrs</div>
           </div>
@@ -58,14 +58,14 @@ export function WeeklyReviewView({ review }: WeeklyReviewViewProps) {
 
       {/* Wins & Bottlenecks */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="p-5 rounded-2xl border border-green-500/30 bg-green-500/5 flex flex-col gap-2">
+        <div className="p-5 rounded-none border border-green-500/30 bg-green-500/5 flex flex-col gap-2">
           <span className="text-xs font-bold uppercase tracking-wider text-green-600 flex items-center gap-1.5">
             <Trophy className="size-4" /> Biggest Win
           </span>
           <p className="text-sm font-semibold text-foreground">{content.biggestWin}</p>
         </div>
 
-        <div className="p-5 rounded-2xl border border-amber-500/30 bg-amber-500/5 flex flex-col gap-2">
+        <div className="p-5 rounded-none border border-amber-500/30 bg-amber-500/5 flex flex-col gap-2">
           <span className="text-xs font-bold uppercase tracking-wider text-amber-600 flex items-center gap-1.5">
             <AlertTriangle className="size-4" /> Biggest Bottleneck
           </span>
@@ -74,14 +74,14 @@ export function WeeklyReviewView({ review }: WeeklyReviewViewProps) {
       </div>
 
       {/* AI Learned Patterns */}
-      <div className="p-5 rounded-2xl border bg-card flex flex-col gap-3">
+      <div className="p-5 rounded-none border bg-card flex flex-col gap-3">
         <h4 className="font-semibold text-sm flex items-center gap-2 text-primary">
           <Brain className="size-4" />
           <span>AI Behavioral Patterns Confirmed This Week</span>
         </h4>
         <div className="flex flex-col gap-2">
           {(content.aiLearned || []).map((item: any, idx: number) => (
-            <div key={idx} className="flex items-center justify-between p-3 rounded-xl bg-muted/40 text-xs">
+            <div key={idx} className="flex items-center justify-between p-3 rounded-none bg-muted/40 text-xs">
               <span className="font-medium text-foreground">{item.pattern}</span>
               <span className="font-mono font-bold text-primary">{item.confidence}% Confidence</span>
             </div>
@@ -90,7 +90,7 @@ export function WeeklyReviewView({ review }: WeeklyReviewViewProps) {
       </div>
 
       {/* Next Week Focus */}
-      <div className="p-5 rounded-2xl border bg-card flex flex-col gap-3">
+      <div className="p-5 rounded-none border bg-card flex flex-col gap-3">
         <h4 className="font-semibold text-sm flex items-center gap-2 text-foreground">
           <Compass className="size-4 text-amber-500" />
           <span>Suggested Focus Priorities for Next Week</span>
@@ -98,7 +98,7 @@ export function WeeklyReviewView({ review }: WeeklyReviewViewProps) {
         <ul className="flex flex-col gap-2 pl-2">
           {(content.nextWeekFocus || []).map((f: string, idx: number) => (
             <li key={idx} className="flex items-start gap-2.5 text-sm text-muted-foreground">
-              <span className="size-1.5 rounded-full bg-amber-500 mt-2 shrink-0" />
+              <span className="size-1.5 rounded-none bg-amber-500 mt-2 shrink-0" />
               <span>{f}</span>
             </li>
           ))}
@@ -106,7 +106,7 @@ export function WeeklyReviewView({ review }: WeeklyReviewViewProps) {
       </div>
 
       {/* Closing Reflection */}
-      <div className="p-5 rounded-2xl border bg-muted/50 flex flex-col gap-2">
+      <div className="p-5 rounded-none border bg-muted/50 flex flex-col gap-2">
         <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
           <Sparkles className="size-3.5 text-primary" /> Weekly Reflection
         </span>

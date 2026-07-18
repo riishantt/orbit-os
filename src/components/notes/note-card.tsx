@@ -195,7 +195,7 @@ export function NoteCard({ note }: NoteCardProps) {
         ) : (
           <div
             onClick={() => setIsEditing(true)}
-            className="group cursor-pointer rounded-md p-2 -mx-2 hover:bg-muted/50 transition-colors"
+            className="group cursor-pointer rounded-none p-2 -mx-2 hover:bg-muted/50 transition-colors"
             title="Click to edit content"
           >
             <p className="text-sm md:text-base leading-relaxed text-foreground whitespace-pre-wrap font-normal">
@@ -210,7 +210,7 @@ export function NoteCard({ note }: NoteCardProps) {
 
       {/* AI Clarification Question Box */}
       {note.status === "unresolved" && note.ai_question && (
-        <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 text-sm flex flex-col gap-1">
+        <div className="p-3 rounded-none bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 text-sm flex flex-col gap-1">
           <div className="font-semibold flex items-center gap-1.5 text-xs uppercase tracking-wider text-amber-700 dark:text-amber-400">
             <HelpCircle className="size-3.5 shrink-0" /> AI Question / Clarification Needed
           </div>
@@ -220,7 +220,7 @@ export function NoteCard({ note }: NoteCardProps) {
 
       {/* Resolved Entity Reference Box */}
       {note.status === "resolved" && note.resolved_entity_name && (
-        <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-900 dark:text-emerald-200 text-sm flex items-center justify-between gap-2">
+        <div className="p-3 rounded-none bg-emerald-500/10 border border-emerald-500/30 text-emerald-900 dark:text-emerald-200 text-sm flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span className="truncate">

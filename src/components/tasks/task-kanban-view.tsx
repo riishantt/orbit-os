@@ -56,7 +56,7 @@ export function TaskKanbanView({ categories, tasks }: TaskKanbanViewProps) {
             key={cat.id}
             onDragOver={handleDragOver}
             onDrop={(e) => handleDrop(e, cat.id)}
-            className="flex flex-col gap-3 rounded-xl border border-border/60 bg-muted/30 p-3 min-w-0 sm:min-w-[280px]"
+            className="flex flex-col gap-3 rounded-none border border-border/60 bg-muted/30 p-3 min-w-0 sm:min-w-[280px]"
           >
             <div
               className="flex items-center justify-between pb-2 border-b border-border/50 font-semibold text-sm"
@@ -64,7 +64,7 @@ export function TaskKanbanView({ categories, tasks }: TaskKanbanViewProps) {
             >
               <div className="flex items-center gap-2">
                 <span
-                  className="size-2.5 rounded-full"
+                  className="size-2.5 rounded-none"
                   style={{ backgroundColor: catColor }}
                 />
                 <span>{cat.name}</span>
@@ -86,7 +86,7 @@ export function TaskKanbanView({ categories, tasks }: TaskKanbanViewProps) {
                 </div>
               ))}
               {catTasks.length === 0 && (
-                <div className="flex items-center justify-center h-24 border border-dashed border-border/40 rounded-lg text-xs text-muted-foreground/60">
+                <div className="flex items-center justify-center h-24 border border-dashed border-border/40 rounded-none text-xs text-muted-foreground/60">
                   Drop tasks here
                 </div>
               )}

@@ -46,10 +46,10 @@ export function AskAiTab() {
             placeholder="e.g. 'chemistry revision', 'morning stretch', or 'react project'..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="pl-10 h-10 rounded-xl"
+            className="pl-10 h-10 rounded-none"
           />
         </div>
-        <Button type="submit" disabled={loading || !query.trim()} className="rounded-xl px-5 gap-2 h-10">
+        <Button type="submit" disabled={loading || !query.trim()} className="rounded-none px-5 gap-2 h-10">
           <span>{loading ? "Searching..." : "Query System"}</span>
         </Button>
       </form>
@@ -61,7 +61,7 @@ export function AskAiTab() {
             {results.length} Matching Entities
           </span>
           {results.length === 0 ? (
-            <div className="p-8 border rounded-2xl text-center text-xs text-muted-foreground">
+            <div className="p-8 border rounded-none text-center text-xs text-muted-foreground">
               No tasks, habits, or notes matched your query. Try a different term or capture a new task.
             </div>
           ) : (
@@ -70,10 +70,10 @@ export function AskAiTab() {
                 key={item.id}
                 type="button"
                 onClick={() => router.push(item.url)}
-                className="flex items-center justify-between p-3.5 border rounded-xl hover:bg-muted/50 text-left transition-colors group"
+                className="flex items-center justify-between p-3.5 border rounded-none hover:bg-muted/50 text-left transition-colors group"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="size-9 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
+                  <div className="size-9 rounded-none bg-primary/10 flex items-center justify-center text-primary shrink-0">
                     {item.type === "task" && <ListTodo className="size-4" />}
                     {item.type === "habit" && <Flame className="size-4 text-amber-500" />}
                     {item.type === "note" && <FileText className="size-4" />}

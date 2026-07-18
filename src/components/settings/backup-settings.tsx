@@ -39,9 +39,9 @@ export function BackupSettings() {
         </p>
       </div>
 
-      <div className="border rounded-xl p-5 md:p-6 flex flex-col gap-4 bg-card shadow-sm">
+      <div className="border rounded-none p-5 md:p-6 flex flex-col gap-4 bg-card shadow-sm">
         <div className="flex items-start gap-4">
-          <div className="p-3 bg-primary/10 text-primary rounded-full shrink-0">
+          <div className="p-3 bg-primary/10 text-primary rounded-none shrink-0">
             <Download className="size-6" />
           </div>
           <div className="flex-1 flex flex-col gap-1.5">
@@ -59,9 +59,9 @@ export function BackupSettings() {
         </div>
       </div>
       
-      <div className="border rounded-xl p-5 md:p-6 flex flex-col gap-4 bg-card shadow-sm opacity-50">
+      <div className="border rounded-none p-5 md:p-6 flex flex-col gap-4 bg-card shadow-sm opacity-50">
         <div className="flex items-start gap-4">
-          <div className="p-3 bg-muted text-muted-foreground rounded-full shrink-0">
+          <div className="p-3 bg-muted text-muted-foreground rounded-none shrink-0">
             <Upload className="size-6" />
           </div>
           <div className="flex-1 flex flex-col gap-1.5">
@@ -75,7 +75,7 @@ export function BackupSettings() {
                 Import (Coming Soon)
               </Button>
             </div>
-            <div className="flex items-center gap-2 mt-2 text-xs text-amber-600 bg-amber-500/10 p-2 rounded-lg">
+            <div className="flex items-center gap-2 mt-2 text-xs text-amber-600 bg-amber-500/10 p-2 rounded-none">
               <AlertTriangle className="size-4 shrink-0" />
               <span>Importing data will overwrite existing data. Make sure to back up first. (Feature in development)</span>
             </div>

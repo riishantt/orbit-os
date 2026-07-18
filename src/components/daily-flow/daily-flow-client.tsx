@@ -58,7 +58,7 @@ export function DailyFlowClient({ initialData, currentDate }: DailyFlowClientPro
       />
 
       {totalItems === 0 ? (
-        <Empty className="py-16 border rounded-xl bg-card/40">
+        <Empty className="py-16 border rounded-none bg-card/40">
           <div className="flex flex-col items-center text-center gap-2 max-w-md">
             <h3 className="font-semibold text-lg text-foreground">Your schedule is empty for today</h3>
             <p className="text-sm text-muted-foreground">

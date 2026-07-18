@@ -145,7 +145,7 @@ export function SettingsClient({
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  "flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap md:whitespace-normal",
+                  "flex items-center justify-between gap-3 px-3 py-2 rounded-none text-sm font-medium transition-colors whitespace-nowrap md:whitespace-normal",
                   isActive
                     ? "bg-primary text-primary-foreground font-semibold shadow-sm"
                     : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
@@ -210,7 +210,7 @@ export function SettingsClient({
             activeTab !== "appearance" &&
             activeTab !== "backup" &&
             activeTab !== "general" && (
-              <Empty className="py-20 border rounded-xl bg-card/40">
+              <Empty className="py-20 border rounded-none bg-card/40">
                 <div className="flex flex-col items-center text-center gap-2 max-w-sm">
                   <h3 className="font-semibold text-lg text-foreground">
                     {TABS.find((t) => t.id === activeTab)?.label}

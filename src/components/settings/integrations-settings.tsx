@@ -94,7 +94,7 @@ export function IntegrationsSettings({
         </div>
 
         {/* Developer Mode Toggle */}
-        <div className="flex items-center gap-3 bg-card border rounded-lg px-3.5 py-2">
+        <div className="flex items-center gap-3 bg-card border rounded-none px-3.5 py-2">
           <Terminal className="size-4 text-primary" />
           <div className="flex flex-col">
             <span className="text-xs font-semibold">Developer Mode</span>
@@ -105,27 +105,27 @@ export function IntegrationsSettings({
       </div>
 
       {/* System Health Card */}
-      <div className="border rounded-xl p-5 bg-card flex flex-col gap-4">
+      <div className="border rounded-none p-5 bg-card flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <h4 className="font-semibold text-sm flex items-center gap-2">
             <Activity className="size-4 text-green-500" />
             <span>Overall System Health</span>
           </h4>
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-green-500/10 text-green-600 dark:text-green-400 border border-green-500/20">
-            <span className="size-2 rounded-full bg-green-500 animate-pulse" />
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-none bg-green-500/10 text-green-600 dark:text-green-400 border border-green-500/20">
+            <span className="size-2 rounded-none bg-green-500 animate-pulse" />
             Operational
           </span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-          <div className="flex flex-col p-3 rounded-lg border bg-background/60">
+          <div className="flex flex-col p-3 rounded-none border bg-background/60">
             <span className="text-[11px] text-muted-foreground font-medium">Database (Postgres)</span>
             <span className="text-sm font-bold flex items-center gap-1 mt-1 text-green-600 dark:text-green-400">
               <CheckCircle2 className="size-3.5" /> Connected
             </span>
           </div>
 
-          <div className="flex flex-col p-3 rounded-lg border bg-background/60">
+          <div className="flex flex-col p-3 rounded-none border bg-background/60">
             <span className="text-[11px] text-muted-foreground font-medium">OpenRouter LLM</span>
             <span className="text-sm font-bold flex items-center gap-1 mt-1">
               {initialSettings.openrouter_api_key ? (
@@ -140,7 +140,7 @@ export function IntegrationsSettings({
             </span>
           </div>
 
-          <div className="flex flex-col p-3 rounded-lg border bg-background/60">
+          <div className="flex flex-col p-3 rounded-none border bg-background/60">
             <span className="text-[11px] text-muted-foreground font-medium">Groq Whisper Voice</span>
             <span className="text-sm font-bold flex items-center gap-1 mt-1">
               {initialSettings.groq_api_key ? (
@@ -155,7 +155,7 @@ export function IntegrationsSettings({
             </span>
           </div>
 
-          <div className="flex flex-col p-3 rounded-lg border bg-background/60">
+          <div className="flex flex-col p-3 rounded-none border bg-background/60">
             <span className="text-[11px] text-muted-foreground font-medium">Web Push (VAPID)</span>
             <span className="text-sm font-bold flex items-center gap-1 mt-1 text-muted-foreground">
               <Clock className="size-3.5" /> PWA Required
@@ -167,7 +167,7 @@ export function IntegrationsSettings({
       {/* On-Demand Diagnostic Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Supabase DB */}
-        <div className="flex flex-col justify-between border rounded-xl p-4 bg-card gap-4">
+        <div className="flex flex-col justify-between border rounded-none p-4 bg-card gap-4">
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-sm flex items-center gap-2">
@@ -196,7 +196,7 @@ export function IntegrationsSettings({
         </div>
 
         {/* OpenRouter AI */}
-        <div className="flex flex-col justify-between border rounded-xl p-4 bg-card gap-4">
+        <div className="flex flex-col justify-between border rounded-none p-4 bg-card gap-4">
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-sm flex items-center gap-2">
@@ -225,7 +225,7 @@ export function IntegrationsSettings({
         </div>
 
         {/* Groq Whisper */}
-        <div className="flex flex-col justify-between border rounded-xl p-4 bg-card gap-4">
+        <div className="flex flex-col justify-between border rounded-none p-4 bg-card gap-4">
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-sm flex items-center gap-2">
@@ -257,25 +257,25 @@ export function IntegrationsSettings({
       {/* AI Usage Mini-Dashboard & Storage Breakdown */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* AI Usage */}
-        <div className="border rounded-xl p-4 bg-card flex flex-col gap-3">
+        <div className="border rounded-none p-4 bg-card flex flex-col gap-3">
           <h4 className="font-semibold text-sm flex items-center gap-2">
             <Cpu className="size-4 text-primary" />
             <span>AI Telemetry (Today)</span>
           </h4>
           <div className="grid grid-cols-2 gap-3 text-xs">
-            <div className="p-2.5 rounded-lg border bg-background flex flex-col gap-0.5">
+            <div className="p-2.5 rounded-none border bg-background flex flex-col gap-0.5">
               <span className="text-muted-foreground">AI Messages</span>
               <span className="font-bold text-base">{initialStats.aiMessagesToday}</span>
             </div>
-            <div className="p-2.5 rounded-lg border bg-background flex flex-col gap-0.5">
+            <div className="p-2.5 rounded-none border bg-background flex flex-col gap-0.5">
               <span className="text-muted-foreground">Voice Commands</span>
               <span className="font-bold text-base">{initialStats.voiceCommandsToday}</span>
             </div>
-            <div className="p-2.5 rounded-lg border bg-background flex flex-col gap-0.5">
+            <div className="p-2.5 rounded-none border bg-background flex flex-col gap-0.5">
               <span className="text-muted-foreground">Est. API Cost</span>
               <span className="font-bold text-base text-green-600">$0.000</span>
             </div>
-            <div className="p-2.5 rounded-lg border bg-background flex flex-col gap-0.5">
+            <div className="p-2.5 rounded-none border bg-background flex flex-col gap-0.5">
               <span className="text-muted-foreground">Avg Latency</span>
               <span className="font-bold text-base">~420ms</span>
             </div>
@@ -283,7 +283,7 @@ export function IntegrationsSettings({
         </div>
 
         {/* Storage Breakdown */}
-        <div className="border rounded-xl p-4 bg-card flex flex-col gap-3">
+        <div className="border rounded-none p-4 bg-card flex flex-col gap-3">
           <h4 className="font-semibold text-sm flex items-center gap-2">
             <HardDrive className="size-4 text-primary" />
             <span>Storage Breakdown</span>
@@ -314,7 +314,7 @@ export function IntegrationsSettings({
       </div>
 
       {/* Error Log */}
-      <div className="border rounded-xl p-4 bg-card flex flex-col gap-3">
+      <div className="border rounded-none p-4 bg-card flex flex-col gap-3">
         <h4 className="font-semibold text-sm flex items-center gap-2">
           <AlertTriangle className="size-4 text-amber-500" />
           <span>Recent Integration Errors</span>
@@ -326,7 +326,7 @@ export function IntegrationsSettings({
         ) : (
           <div className="flex flex-col gap-2">
             {initialErrors.map((err) => (
-              <Collapsible key={err.id} className="border rounded-lg p-2.5 bg-background text-xs">
+              <Collapsible key={err.id} className="border rounded-none p-2.5 bg-background text-xs">
                 <CollapsibleTrigger className="flex items-center justify-between w-full font-medium text-left">
                   <span className="text-destructive font-semibold flex items-center gap-1.5">
                     <XCircle className="size-3.5" />

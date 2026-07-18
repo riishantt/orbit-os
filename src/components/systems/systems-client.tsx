@@ -389,7 +389,7 @@ export function SystemsClient({ initialSystems }: SystemsClientProps) {
 
         <Button
           onClick={() => setIsCreateOpen(true)}
-          className="gap-2 rounded-xl text-xs font-semibold"
+          className="gap-2 rounded-none text-xs font-semibold"
         >
           <Plus className="size-4" />
           <span>New System</span>
@@ -404,7 +404,7 @@ export function SystemsClient({ initialSystems }: SystemsClientProps) {
             placeholder="Search systems by name or description..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 h-10 rounded-xl"
+            className="pl-10 h-10 rounded-none"
           />
         </div>
 
@@ -422,7 +422,7 @@ export function SystemsClient({ initialSystems }: SystemsClientProps) {
                   applyTemplate(tpl);
                   setIsCreateOpen(true);
                 }}
-                className="text-[11px] h-7 rounded-lg px-2 border-dashed border-primary/45 hover:border-primary/80"
+                className="text-[11px] h-7 rounded-none px-2 border-dashed border-primary/45 hover:border-primary/80"
               >
                 {tpl.name.split(" ")[0]} {tpl.name.replace(/[^a-zA-Z0-9 ]/g, "").split(" ").slice(1, 3).join(" ")}
               </Button>
@@ -433,9 +433,9 @@ export function SystemsClient({ initialSystems }: SystemsClientProps) {
 
       {/* Systems Grid */}
       {filteredSystems.length === 0 ? (
-        <Empty className="py-20 border rounded-2xl bg-card/40">
+        <Empty className="py-20 border rounded-none bg-card/40">
           <div className="flex flex-col items-center text-center gap-3 max-w-md">
-            <div className="p-3.5 rounded-full bg-muted text-muted-foreground mb-1">
+            <div className="p-3.5 rounded-none bg-muted text-muted-foreground mb-1">
               <ClipboardList className="size-7" />
             </div>
             <h3 className="font-semibold text-lg text-foreground">
@@ -460,7 +460,7 @@ export function SystemsClient({ initialSystems }: SystemsClientProps) {
                         applyTemplate(tpl);
                         setIsCreateOpen(true);
                       }}
-                      className="p-3 rounded-xl border text-left bg-card hover:bg-muted/30 hover:border-primary/40 transition-colors flex flex-col gap-1 w-full"
+                      className="p-3 rounded-none border text-left bg-card hover:bg-muted/30 hover:border-primary/40 transition-colors flex flex-col gap-1 w-full"
                     >
                       <span className="text-xs font-bold text-foreground">{tpl.name}</span>
                       <span className="text-[10px] text-muted-foreground leading-normal">
@@ -472,7 +472,7 @@ export function SystemsClient({ initialSystems }: SystemsClientProps) {
                 <div className="text-xs text-muted-foreground">or</div>
                 <Button
                   onClick={() => setIsCreateOpen(true)}
-                  className="rounded-xl w-full text-xs font-semibold"
+                  className="rounded-none w-full text-xs font-semibold"
                 >
                   <Plus className="size-4 mr-1.5" /> Create custom system from scratch
                 </Button>
@@ -491,7 +491,7 @@ export function SystemsClient({ initialSystems }: SystemsClientProps) {
               <Card
                 key={system.id}
                 className={cn(
-                  "rounded-2xl border bg-card/60 flex flex-col justify-between overflow-hidden transition-all duration-200 hover:shadow-md hover:border-primary/20",
+                  "rounded-none border bg-card/60 flex flex-col justify-between overflow-hidden transition-all duration-200 hover:shadow-md hover:border-primary/20",
                   completedSteps === totalSteps && totalSteps > 0 && "bg-card/45 border-emerald-500/10"
                 )}
               >
@@ -503,7 +503,7 @@ export function SystemsClient({ initialSystems }: SystemsClientProps) {
                         {system.name}
                       </h2>
                       {totalSteps > 0 && (
-                        <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-full bg-muted font-bold text-muted-foreground shrink-0">
+                        <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-none bg-muted font-bold text-muted-foreground shrink-0">
                           {completedSteps}/{totalSteps} Done
                         </span>
                       )}
@@ -516,7 +516,7 @@ export function SystemsClient({ initialSystems }: SystemsClientProps) {
 
                     {/* Progress Bar */}
                     {totalSteps > 0 && (
-                      <div className="w-full bg-muted/60 h-1 rounded-full overflow-hidden mt-2">
+                      <div className="w-full bg-muted/60 h-1 rounded-none overflow-hidden mt-2">
                         <div
                           className={cn(
                             "h-full transition-all duration-300",
@@ -530,7 +530,7 @@ export function SystemsClient({ initialSystems }: SystemsClientProps) {
 
                   {/* Checklist Items */}
                   {totalSteps === 0 ? (
-                    <div className="flex-1 flex flex-col items-center justify-center py-6 text-center text-xs text-muted-foreground border border-dashed border-border/60 rounded-xl">
+                    <div className="flex-1 flex flex-col items-center justify-center py-6 text-center text-xs text-muted-foreground border border-dashed border-border/60 rounded-none">
                       <HelpCircle className="size-4 text-muted-foreground/60 mb-1" />
                       <span>No steps in this system yet.</span>
                       <button
@@ -545,7 +545,7 @@ export function SystemsClient({ initialSystems }: SystemsClientProps) {
                       {system.steps?.map((step) => (
                         <div
                           key={step.id}
-                          className="flex items-start gap-2.5 p-1 hover:bg-muted/20 rounded-lg group"
+                          className="flex items-start gap-2.5 p-1 hover:bg-muted/20 rounded-none group"
                         >
                           <Checkbox
                             id={step.id}
@@ -577,7 +577,7 @@ export function SystemsClient({ initialSystems }: SystemsClientProps) {
                     size="sm"
                     disabled={resettingId === system.id || totalSteps === 0}
                     onClick={() => handleReset(system.id)}
-                    className="h-8 text-xs font-semibold rounded-lg gap-1.5 px-2.5 border-border/80 hover:bg-background"
+                    className="h-8 text-xs font-semibold rounded-none gap-1.5 px-2.5 border-border/80 hover:bg-background"
                   >
                     <RotateCcw className="size-3.5" />
                     <span>Reset</span>
@@ -588,7 +588,7 @@ export function SystemsClient({ initialSystems }: SystemsClientProps) {
                       variant="ghost"
                       size="icon"
                       onClick={() => openEditModal(system)}
-                      className="size-8 text-muted-foreground hover:text-foreground rounded-lg"
+                      className="size-8 text-muted-foreground hover:text-foreground rounded-none"
                       title="Edit System"
                     >
                       <Pencil className="size-3.5" />
@@ -598,7 +598,7 @@ export function SystemsClient({ initialSystems }: SystemsClientProps) {
                       size="icon"
                       disabled={deletingId === system.id}
                       onClick={() => handleDelete(system.id, system.name)}
-                      className="size-8 text-muted-foreground hover:text-destructive rounded-lg"
+                      className="size-8 text-muted-foreground hover:text-destructive rounded-none"
                       title="Delete System"
                     >
                       <Trash2 className="size-3.5" />
@@ -613,7 +613,7 @@ export function SystemsClient({ initialSystems }: SystemsClientProps) {
 
       {/* CREATE SYSTEM DIALOG */}
       <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-        <DialogContent className="max-w-xl p-6 rounded-2xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-w-xl p-6 rounded-none max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ClipboardList className="size-5 text-primary" />
@@ -625,7 +625,7 @@ export function SystemsClient({ initialSystems }: SystemsClientProps) {
           </DialogHeader>
 
           {/* Quick templates within creation dialog */}
-          <div className="p-3 bg-muted/30 border border-border/50 rounded-xl mb-4">
+          <div className="p-3 bg-muted/30 border border-border/50 rounded-none mb-4">
             <span className="text-[11px] font-semibold text-muted-foreground block mb-2">
               Autofill template:
             </span>
@@ -637,7 +637,7 @@ export function SystemsClient({ initialSystems }: SystemsClientProps) {
                   variant="outline"
                   size="sm"
                   onClick={() => applyTemplate(tpl)}
-                  className="text-[10px] h-6 px-2 rounded-md hover:bg-background"
+                  className="text-[10px] h-6 px-2 rounded-none hover:bg-background"
                 >
                   {tpl.name}
                 </Button>
@@ -656,7 +656,7 @@ export function SystemsClient({ initialSystems }: SystemsClientProps) {
                   onChange={(e) => setNewName(e.target.value)}
                   required
                   disabled={submitting}
-                  className="rounded-xl"
+                  className="rounded-none"
                 />
               </Field>
 
@@ -668,7 +668,7 @@ export function SystemsClient({ initialSystems }: SystemsClientProps) {
                   value={newDesc}
                   onChange={(e) => setNewDesc(e.target.value)}
                   disabled={submitting}
-                  className="min-h-16 rounded-xl resize-y"
+                  className="min-h-16 rounded-none resize-y"
                 />
               </Field>
 
@@ -696,7 +696,7 @@ export function SystemsClient({ initialSystems }: SystemsClientProps) {
                         }}
                         onKeyDown={(e) => handleStepKeyDown(e, idx, false)}
                         disabled={submitting}
-                        className="flex-1 rounded-xl h-9 text-xs"
+                        className="flex-1 rounded-none h-9 text-xs"
                       />
                       <Button
                         type="button"
@@ -704,7 +704,7 @@ export function SystemsClient({ initialSystems }: SystemsClientProps) {
                         size="icon"
                         onClick={() => removeCreateStepField(idx)}
                         disabled={submitting}
-                        className="size-8 rounded-lg shrink-0 text-muted-foreground hover:text-destructive"
+                        className="size-8 rounded-none shrink-0 text-muted-foreground hover:text-destructive"
                       >
                         <X className="size-4" />
                       </Button>
@@ -718,7 +718,7 @@ export function SystemsClient({ initialSystems }: SystemsClientProps) {
                   size="sm"
                   onClick={addCreateStepField}
                   disabled={submitting}
-                  className="mt-2 text-xs font-semibold rounded-xl border-dashed py-1.5 w-full flex items-center justify-center gap-1.5"
+                  className="mt-2 text-xs font-semibold rounded-none border-dashed py-1.5 w-full flex items-center justify-center gap-1.5"
                 >
                   <Plus className="size-3.5" />
                   <span>Add Step Item</span>
@@ -735,7 +735,7 @@ export function SystemsClient({ initialSystems }: SystemsClientProps) {
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={submitting} className="font-semibold rounded-xl">
+              <Button type="submit" disabled={submitting} className="font-semibold rounded-none">
                 {submitting ? "Creating..." : "Create System"}
               </Button>
             </DialogFooter>
@@ -745,7 +745,7 @@ export function SystemsClient({ initialSystems }: SystemsClientProps) {
 
       {/* EDIT SYSTEM DIALOG */}
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <DialogContent className="max-w-xl p-6 rounded-2xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-w-xl p-6 rounded-none max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Pencil className="size-5 text-primary" />
@@ -767,7 +767,7 @@ export function SystemsClient({ initialSystems }: SystemsClientProps) {
                   onChange={(e) => setEditName(e.target.value)}
                   required
                   disabled={submitting}
-                  className="rounded-xl"
+                  className="rounded-none"
                 />
               </Field>
 
@@ -779,7 +779,7 @@ export function SystemsClient({ initialSystems }: SystemsClientProps) {
                   value={editDesc}
                   onChange={(e) => setEditDesc(e.target.value)}
                   disabled={submitting}
-                  className="min-h-16 rounded-xl resize-y"
+                  className="min-h-16 rounded-none resize-y"
                 />
               </Field>
 
@@ -807,7 +807,7 @@ export function SystemsClient({ initialSystems }: SystemsClientProps) {
                         }}
                         onKeyDown={(e) => handleStepKeyDown(e, idx, true)}
                         disabled={submitting}
-                        className="flex-1 rounded-xl h-9 text-xs"
+                        className="flex-1 rounded-none h-9 text-xs"
                       />
                       <Button
                         type="button"
@@ -815,7 +815,7 @@ export function SystemsClient({ initialSystems }: SystemsClientProps) {
                         size="icon"
                         onClick={() => removeEditStepField(idx)}
                         disabled={submitting}
-                        className="size-8 rounded-lg shrink-0 text-muted-foreground hover:text-destructive"
+                        className="size-8 rounded-none shrink-0 text-muted-foreground hover:text-destructive"
                       >
                         <X className="size-4" />
                       </Button>
@@ -829,7 +829,7 @@ export function SystemsClient({ initialSystems }: SystemsClientProps) {
                   size="sm"
                   onClick={addEditStepField}
                   disabled={submitting}
-                  className="mt-2 text-xs font-semibold rounded-xl border-dashed py-1.5 w-full flex items-center justify-center gap-1.5"
+                  className="mt-2 text-xs font-semibold rounded-none border-dashed py-1.5 w-full flex items-center justify-center gap-1.5"
                 >
                   <Plus className="size-3.5" />
                   <span>Add Step Item</span>
@@ -849,7 +849,7 @@ export function SystemsClient({ initialSystems }: SystemsClientProps) {
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={submitting} className="font-semibold rounded-xl">
+              <Button type="submit" disabled={submitting} className="font-semibold rounded-none">
                 {submitting ? "Saving..." : "Save Changes"}
               </Button>
             </DialogFooter>

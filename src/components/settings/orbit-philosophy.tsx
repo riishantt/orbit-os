@@ -222,10 +222,10 @@ export function OrbitPhilosophy() {
               return (
                 <div key={secIdx} className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {(sec.items as PrincipleItem[]).map((p, idx) => (
-                    <Card key={idx} className="flex flex-col gap-1.5 rounded-xl border border-border/70 p-4 bg-card/60 shadow-none ring-0">
+                    <Card key={idx} className="flex flex-col gap-1.5 rounded-none border border-border/70 p-4 bg-card/60 shadow-none ring-0">
                       {p.title ? (
                         <h4 className="font-semibold text-sm text-foreground flex items-center gap-2">
-                          <span className="size-2 rounded-full bg-primary shrink-0" />
+                          <span className="size-2 rounded-none bg-primary shrink-0" />
                           <span>{p.title}</span>
                         </h4>
                       ) : null}
@@ -237,7 +237,7 @@ export function OrbitPhilosophy() {
             }
             if (sec.type === "safety" && sec.items) {
               return (
-                <div key={secIdx} className="rounded-xl border border-primary/30 bg-primary/5 p-5 flex flex-col gap-3">
+                <div key={secIdx} className="rounded-none border border-primary/30 bg-primary/5 p-5 flex flex-col gap-3">
                   <h4 className="font-bold text-sm text-foreground flex items-center gap-2">
                     <ShieldCheck className="size-4 text-primary" />
                     <span>{sec.title || "Four Layers of Safety"}</span>

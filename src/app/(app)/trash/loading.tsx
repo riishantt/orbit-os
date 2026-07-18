@@ -9,7 +9,7 @@ export default function TrashLoading() {
       </div>
       <div className="flex flex-col gap-2">
         {Array.from({ length: 5 }).map((_, i) => (
-          <Skeleton key={i} className="h-12 w-full rounded-lg" />
+          <Skeleton key={i} className="h-12 w-full rounded-none" />
         ))}
       </div>
     </div>

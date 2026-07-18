@@ -46,7 +46,7 @@ export function DashboardSettings({ overview, onNavigateToActivity }: DashboardS
 
       {/* Top Telemetry Cards Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
-        <div className="p-4 rounded-2xl border bg-card flex flex-col justify-between gap-3">
+        <div className="p-4 rounded-none border bg-card flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
             <span>Today&apos;s Completion</span>
             <CheckCircle2 className="size-4 text-green-500" />
@@ -55,7 +55,7 @@ export function DashboardSettings({ overview, onNavigateToActivity }: DashboardS
           <span className="text-[11px] text-muted-foreground font-medium">Based on current scheduled items</span>
         </div>
 
-        <div className="p-4 rounded-2xl border bg-card flex flex-col justify-between gap-3">
+        <div className="p-4 rounded-none border bg-card flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
             <span>Active Habit Streak</span>
             <Flame className="size-4 text-amber-500" />
@@ -64,7 +64,7 @@ export function DashboardSettings({ overview, onNavigateToActivity }: DashboardS
           <span className="text-[11px] text-muted-foreground font-medium">Active completion streak</span>
         </div>
 
-        <div className="p-4 rounded-2xl border bg-card flex flex-col justify-between gap-3">
+        <div className="p-4 rounded-none border bg-card flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
             <span>AI Schedule Confidence</span>
             <Sparkles className="size-4 text-primary" />
@@ -76,14 +76,14 @@ export function DashboardSettings({ overview, onNavigateToActivity }: DashboardS
 
       {/* Focus & Goal Banner */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="p-5 rounded-2xl border bg-primary/5 border-primary/20 flex flex-col gap-2">
+        <div className="p-5 rounded-none border bg-primary/5 border-primary/20 flex flex-col gap-2">
           <span className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
             <Clock className="size-3.5" /> Current Time Block Focus
           </span>
           <p className="text-base font-semibold text-foreground">{data.currentFocus}</p>
         </div>
 
-        <div className="p-5 rounded-2xl border bg-amber-500/5 border-amber-500/20 flex flex-col gap-2">
+        <div className="p-5 rounded-none border bg-amber-500/5 border-amber-500/20 flex flex-col gap-2">
           <span className="text-xs font-bold uppercase tracking-wider text-amber-600 flex items-center gap-1.5">
             <Target className="size-3.5" /> Primary Long-Term Goal
           </span>
@@ -94,14 +94,14 @@ export function DashboardSettings({ overview, onNavigateToActivity }: DashboardS
       {/* Middle Grid: Deadlines & Recent Activity */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Upcoming Deadlines */}
-        <div className="p-5 rounded-2xl border bg-card flex flex-col gap-3">
+        <div className="p-5 rounded-none border bg-card flex flex-col gap-3">
           <h4 className="font-semibold text-sm flex items-center gap-2 text-foreground">
             <AlertCircle className="size-4 text-amber-500" />
             <span>Upcoming High-Priority Deadlines</span>
           </h4>
           <div className="flex flex-col gap-2.5 pt-1">
             {(data.upcomingDeadlines || []).map((d: any) => (
-              <div key={d.id} className="p-3 rounded-xl bg-muted/40 flex items-center justify-between gap-2 text-xs">
+              <div key={d.id} className="p-3 rounded-none bg-muted/40 flex items-center justify-between gap-2 text-xs">
                 <span className="font-semibold text-foreground">{d.title}</span>
                 <span className="font-mono text-amber-600 font-bold">{d.date}</span>
               </div>
@@ -110,7 +110,7 @@ export function DashboardSettings({ overview, onNavigateToActivity }: DashboardS
         </div>
 
         {/* Recent Activity Card linking to Activity Log */}
-        <div className="p-5 rounded-2xl border bg-card flex flex-col justify-between gap-4">
+        <div className="p-5 rounded-none border bg-card flex flex-col justify-between gap-4">
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <h4 className="font-semibold text-sm flex items-center gap-2 text-foreground">

@@ -13,13 +13,13 @@ export default function SystemsLoading() {
           </div>
           <Skeleton className="h-4 w-80" />
         </div>
-        <Skeleton className="h-10 w-32 rounded-xl" />
+        <Skeleton className="h-10 w-32 rounded-none" />
       </div>
 
       {/* Grid skeleton */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="p-5 border rounded-2xl bg-card flex flex-col gap-4">
+          <div key={i} className="p-5 border rounded-none bg-card flex flex-col gap-4">
             <div className="flex flex-col gap-2">
               <Skeleton className="h-5 w-48" />
               <Skeleton className="h-4 w-full" />
@@ -35,8 +35,8 @@ export default function SystemsLoading() {
             <div className="flex justify-between items-center pt-3 border-t border-border/40">
               <Skeleton className="h-4 w-24" />
               <div className="flex gap-2">
-                <Skeleton className="size-8 rounded-lg" />
-                <Skeleton className="size-8 rounded-lg" />
+                <Skeleton className="size-8 rounded-none" />
+                <Skeleton className="size-8 rounded-none" />
               </div>
             </div>
           </div>

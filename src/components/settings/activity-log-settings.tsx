@@ -49,18 +49,18 @@ export function ActivityLogSettings({ initialEvents }: ActivityLogSettingsProps)
             placeholder="Search activity summaries or actions..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="pl-10 h-10 rounded-xl"
+            className="pl-10 h-10 rounded-none"
           />
         </div>
 
-        <div className="flex items-center gap-1.5 p-1 bg-muted/60 rounded-xl">
+        <div className="flex items-center gap-1.5 p-1 bg-muted/60 rounded-none">
           {ACTOR_CHIPS.map((chip) => (
             <button
               key={chip.id}
               type="button"
               onClick={() => setFilter(chip.id)}
               className={cn(
-                "px-3 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap",
+                "px-3 py-1.5 rounded-none text-xs font-medium transition-all whitespace-nowrap",
                 filter === chip.id
                   ? "bg-background text-foreground shadow-sm font-semibold"
                   : "text-muted-foreground hover:text-foreground"
@@ -74,7 +74,7 @@ export function ActivityLogSettings({ initialEvents }: ActivityLogSettingsProps)
 
       {/* Audit List */}
       {filteredEvents.length === 0 ? (
-        <div className="py-12 border rounded-2xl text-center text-xs text-muted-foreground">
+        <div className="py-12 border rounded-none text-center text-xs text-muted-foreground">
           No audit events match your selected filters.
         </div>
       ) : (
@@ -87,12 +87,12 @@ export function ActivityLogSettings({ initialEvents }: ActivityLogSettingsProps)
             return (
               <div
                 key={evt.id}
-                className="p-3.5 rounded-xl border bg-card flex items-center justify-between gap-4 transition-colors hover:border-primary/30"
+                className="p-3.5 rounded-none border bg-card flex items-center justify-between gap-4 transition-colors hover:border-primary/30"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
                   <div
                     className={cn(
-                      "size-9 rounded-xl flex items-center justify-center shrink-0",
+                      "size-9 rounded-none flex items-center justify-center shrink-0",
                       isAi ? "bg-primary/10 text-primary" : "bg-muted text-foreground"
                     )}
                   >

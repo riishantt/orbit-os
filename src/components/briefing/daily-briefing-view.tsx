@@ -38,7 +38,7 @@ export function DailyBriefingView({ initialBriefing, onOpenEod }: DailyBriefingV
 
   if (!initialBriefing) {
     return (
-      <Empty className="py-16 border rounded-xl bg-card/40">
+      <Empty className="py-16 border rounded-none bg-card/40">
         <div className="flex flex-col items-center text-center gap-2 max-w-md">
           <h3 className="font-semibold text-lg text-foreground">No daily briefing yet</h3>
           <p className="text-sm text-muted-foreground">
@@ -65,14 +65,14 @@ export function DailyBriefingView({ initialBriefing, onOpenEod }: DailyBriefingV
 
         <div className="flex items-center gap-2">
           {/* Style Selector */}
-          <div className="flex items-center gap-1 p-1 bg-muted rounded-xl text-xs">
+          <div className="flex items-center gap-1 p-1 bg-muted rounded-none text-xs">
             {(["compact", "standard", "detailed", "executive"] as const).map((s) => (
               <button
                 key={s}
                 type="button"
                 onClick={() => setStyle(s)}
                 className={cn(
-                  "px-2.5 py-1 rounded-lg capitalize font-medium transition-all",
+                  "px-2.5 py-1 rounded-none capitalize font-medium transition-all",
                   style === s ? "bg-background text-foreground shadow-sm font-semibold" : "text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -81,14 +81,14 @@ export function DailyBriefingView({ initialBriefing, onOpenEod }: DailyBriefingV
             ))}
           </div>
 
-          <Button size="icon" variant="outline" onClick={handleRefresh} disabled={refreshing} className="rounded-xl size-9 shrink-0">
+          <Button size="icon" variant="outline" onClick={handleRefresh} disabled={refreshing} className="rounded-none size-9 shrink-0">
             <RefreshCw className={cn("size-4", refreshing && "animate-spin")} />
           </Button>
         </div>
       </div>
 
       {/* 1. Good Morning Header + Paragraph */}
-      <div className="p-5 rounded-2xl bg-primary/5 border border-primary/20 flex flex-col gap-2">
+      <div className="p-5 rounded-none bg-primary/5 border border-primary/20 flex flex-col gap-2">
         <h3 className="text-base font-bold text-foreground">Good Morning, Rishant!</h3>
         <p className="text-sm text-muted-foreground leading-relaxed">{briefing.header}</p>
       </div>
@@ -106,9 +106,9 @@ export function DailyBriefingView({ initialBriefing, onOpenEod }: DailyBriefingV
         </div>
         <div className="flex flex-col gap-2">
           {(briefing.priorities || []).map((p: any) => (
-            <div key={p.id} className="p-3.5 rounded-xl border bg-card flex items-center justify-between gap-3">
+            <div key={p.id} className="p-3.5 rounded-none border bg-card flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <span className="size-6 rounded-full bg-primary/10 text-primary font-bold text-xs flex items-center justify-center shrink-0">
+                <span className="size-6 rounded-none bg-primary/10 text-primary font-bold text-xs flex items-center justify-center shrink-0">
                   {p.id}
                 </span>
                 <span className="text-sm font-medium text-foreground">{p.text}</span>
@@ -129,7 +129,7 @@ export function DailyBriefingView({ initialBriefing, onOpenEod }: DailyBriefingV
           <ul className="flex flex-col gap-2 pl-2">
             {(briefing.reminders || []).map((r: string, idx: number) => (
               <li key={idx} className="flex items-start gap-2.5 text-sm text-muted-foreground">
-                <span className="size-1.5 rounded-full bg-amber-500 mt-2 shrink-0" />
+                <span className="size-1.5 rounded-none bg-amber-500 mt-2 shrink-0" />
                 <span>{r}</span>
               </li>
             ))}
@@ -146,7 +146,7 @@ export function DailyBriefingView({ initialBriefing, onOpenEod }: DailyBriefingV
           </h4>
           <div className="flex flex-col gap-3">
             {(briefing.suggestions || []).map((s: any) => (
-              <div key={s.id} className="p-4 rounded-xl border bg-card flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div key={s.id} className="p-4 rounded-none border bg-card flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex flex-col gap-1 min-w-0">
                   <span className="text-sm font-semibold text-foreground">{s.title}</span>
                   <p className="text-xs text-muted-foreground italic">&quot;{s.reasoning}&quot;</p>
@@ -154,7 +154,7 @@ export function DailyBriefingView({ initialBriefing, onOpenEod }: DailyBriefingV
                 <Button
                   size="sm"
                   onClick={() => toast.success("Suggestion applied to schedule!")}
-                  className="gap-1.5 rounded-xl shrink-0 text-xs"
+                  className="gap-1.5 rounded-none shrink-0 text-xs"
                 >
                   <CheckCircle2 className="size-3.5" />
                   <span>Apply Action</span>
@@ -173,10 +173,10 @@ export function DailyBriefingView({ initialBriefing, onOpenEod }: DailyBriefingV
             <span>Course Learning Tracking</span>
           </h4>
           {(briefing.learning || []).map((l: any, idx: number) => (
-            <div key={idx} className="p-4 rounded-xl border bg-card flex flex-col gap-3">
+            <div key={idx} className="p-4 rounded-none border bg-card flex flex-col gap-3">
               <div className="flex items-center justify-between font-semibold text-sm">
                 <span>{l.courseName}</span>
-                <span className="text-xs px-2.5 py-0.5 rounded-full bg-green-500/10 text-green-600 uppercase font-mono font-bold">
+                <span className="text-xs px-2.5 py-0.5 rounded-none bg-green-500/10 text-green-600 uppercase font-mono font-bold">
                   {l.status}
                 </span>
               </div>
@@ -194,14 +194,14 @@ export function DailyBriefingView({ initialBriefing, onOpenEod }: DailyBriefingV
       {(style === "detailed" || style === "standard") && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Observations */}
-          <div className="p-4 rounded-2xl border bg-card flex flex-col gap-2">
+          <div className="p-4 rounded-none border bg-card flex flex-col gap-2">
             <h5 className="font-semibold text-xs uppercase text-primary flex items-center gap-1.5">
               <Brain className="size-3.5" /> Recent AI Observations
             </h5>
             <ul className="flex flex-col gap-2 pt-1 text-xs text-muted-foreground">
               {(briefing.observations || []).map((o: string, idx: number) => (
                 <li key={idx} className="flex items-start gap-2">
-                  <span className="size-1 rounded-full bg-primary mt-1.5 shrink-0" />
+                  <span className="size-1 rounded-none bg-primary mt-1.5 shrink-0" />
                   <span>{o}</span>
                 </li>
               ))}
@@ -209,13 +209,13 @@ export function DailyBriefingView({ initialBriefing, onOpenEod }: DailyBriefingV
           </div>
 
           {/* Forecast */}
-          <div className="p-4 rounded-2xl border bg-card flex flex-col gap-2">
+          <div className="p-4 rounded-none border bg-card flex flex-col gap-2">
             <h5 className="font-semibold text-xs uppercase text-primary flex items-center gap-1.5">
               <TrendingUp className="size-3.5" /> Completion Forecast
             </h5>
             <div className="flex flex-col gap-2 pt-1 text-xs">
               {(briefing.forecast || []).map((f: any, idx: number) => (
-                <div key={idx} className="flex items-center justify-between p-2 rounded-lg bg-muted/40">
+                <div key={idx} className="flex items-center justify-between p-2 rounded-none bg-muted/40">
                   <span className="font-medium text-foreground">{f.project}</span>
                   <span className="text-muted-foreground font-mono">{f.note}</span>
                 </div>
@@ -226,7 +226,7 @@ export function DailyBriefingView({ initialBriefing, onOpenEod }: DailyBriefingV
       )}
 
       {/* 9. One Recommendation for Today */}
-      <div className="p-5 rounded-2xl border border-amber-500/30 bg-amber-500/5 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="p-5 rounded-none border border-amber-500/30 bg-amber-500/5 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Compass className="size-6 text-amber-500 shrink-0" />
           <div className="flex flex-col">
@@ -235,7 +235,7 @@ export function DailyBriefingView({ initialBriefing, onOpenEod }: DailyBriefingV
           </div>
         </div>
 
-        <Button onClick={onOpenEod} className="rounded-xl font-semibold shrink-0 gap-2">
+        <Button onClick={onOpenEod} className="rounded-none font-semibold shrink-0 gap-2">
           <span>End Day Review</span>
         </Button>
       </div>

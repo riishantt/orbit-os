@@ -54,7 +54,7 @@ export function SuggestionsTab({ initialSuggestions }: SuggestionsTabProps) {
       </div>
 
       {suggestions.length === 0 ? (
-        <Empty className="py-16 border rounded-xl bg-card/40">
+        <Empty className="py-16 border rounded-none bg-card/40">
           <div className="flex flex-col items-center text-center gap-2 max-w-md">
             <h3 className="font-semibold text-lg text-foreground">No AI suggestions yet</h3>
             <p className="text-sm text-muted-foreground">
@@ -72,7 +72,7 @@ export function SuggestionsTab({ initialSuggestions }: SuggestionsTabProps) {
             <div
               key={s.id}
               className={cn(
-                "border rounded-2xl p-5 bg-card transition-all flex flex-col md:flex-row md:items-center justify-between gap-4",
+                "border rounded-none p-5 bg-card transition-all flex flex-col md:flex-row md:items-center justify-between gap-4",
                 isAccepted && "border-green-500/30 bg-green-500/5 opacity-70",
                 isDismissed && "opacity-50"
               )}
@@ -81,7 +81,7 @@ export function SuggestionsTab({ initialSuggestions }: SuggestionsTabProps) {
                 <div className="flex items-center gap-2.5">
                   <span
                     className={cn(
-                      "text-[10px] uppercase font-bold px-2 py-0.5 rounded-full",
+                      "text-[10px] uppercase font-bold px-2 py-0.5 rounded-none",
                       s.type === "coaching" ? "bg-amber-500/10 text-amber-600" : "bg-primary/10 text-primary"
                     )}
                   >
@@ -100,7 +100,7 @@ export function SuggestionsTab({ initialSuggestions }: SuggestionsTabProps) {
                     size="sm"
                     variant="outline"
                     onClick={() => setSelectedReasoning({ title: s.title, reasoning: s.reasoning })}
-                    className="gap-1.5 text-xs rounded-xl border-dashed"
+                    className="gap-1.5 text-xs rounded-none border-dashed"
                   >
                     <HelpCircle className="size-3.5 text-primary" />
                     <span>Why?</span>
@@ -114,7 +114,7 @@ export function SuggestionsTab({ initialSuggestions }: SuggestionsTabProps) {
                       variant="ghost"
                       onClick={() => handleAction(s.id, "dismissed")}
                       disabled={loadingId === s.id}
-                      className="text-xs text-muted-foreground rounded-xl"
+                      className="text-xs text-muted-foreground rounded-none"
                     >
                       Dismiss
                     </Button>
@@ -122,7 +122,7 @@ export function SuggestionsTab({ initialSuggestions }: SuggestionsTabProps) {
                       size="sm"
                       onClick={() => handleAction(s.id, "accepted")}
                       disabled={loadingId === s.id}
-                      className="gap-1 text-xs rounded-xl font-semibold"
+                      className="gap-1 text-xs rounded-none font-semibold"
                     >
                       <CheckCircle2 className="size-3.5" />
                       <span>Accept</span>
@@ -131,7 +131,7 @@ export function SuggestionsTab({ initialSuggestions }: SuggestionsTabProps) {
                 ) : (
                   <span
                     className={cn(
-                      "inline-flex items-center gap-1 text-xs font-semibold px-3 py-1 rounded-full",
+                      "inline-flex items-center gap-1 text-xs font-semibold px-3 py-1 rounded-none",
                       isAccepted ? "bg-green-500/10 text-green-600" : "bg-muted text-muted-foreground"
                     )}
                   >
@@ -148,7 +148,7 @@ export function SuggestionsTab({ initialSuggestions }: SuggestionsTabProps) {
 
       {/* Explainable Reasoning Dialog */}
       <Dialog open={!!selectedReasoning} onOpenChange={(open) => !open && setSelectedReasoning(null)}>
-        <DialogContent className="max-w-md p-6 rounded-2xl">
+        <DialogContent className="max-w-md p-6 rounded-none">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
               <Brain className="size-5 text-primary" />
@@ -158,7 +158,7 @@ export function SuggestionsTab({ initialSuggestions }: SuggestionsTabProps) {
 
           {selectedReasoning && (
             <div className="flex flex-col gap-4 pt-2">
-              <div className="p-3 rounded-xl bg-muted/50 text-sm font-medium">
+              <div className="p-3 rounded-none bg-muted/50 text-sm font-medium">
                 &quot;{selectedReasoning.title}&quot;
               </div>
 
@@ -167,7 +167,7 @@ export function SuggestionsTab({ initialSuggestions }: SuggestionsTabProps) {
                 <ul className="flex flex-col gap-1.5 text-xs">
                   {(selectedReasoning.reasoning.factors || []).map((factor: string, idx: number) => (
                     <li key={idx} className="flex items-start gap-2">
-                      <span className="size-1.5 rounded-full bg-primary mt-1.5 shrink-0" />
+                      <span className="size-1.5 rounded-none bg-primary mt-1.5 shrink-0" />
                       <span className="text-foreground">{factor}</span>
                     </li>
                   ))}

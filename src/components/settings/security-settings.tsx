@@ -87,7 +87,7 @@ export function SecuritySettings() {
       </div>
 
       {/* Change PIN Form */}
-      <form onSubmit={handleChangePin} className="flex flex-col gap-4 border rounded-xl p-4 bg-card">
+      <form onSubmit={handleChangePin} className="flex flex-col gap-4 border rounded-none p-4 bg-card">
         <h4 className="font-semibold text-sm">Change Security PIN</h4>
         <FieldGroup className="gap-4">
           <Field>
@@ -135,7 +135,7 @@ export function SecuritySettings() {
       </form>
 
       {/* Preferences */}
-      <div className="flex flex-col gap-4 border rounded-xl p-4 bg-card">
+      <div className="flex flex-col gap-4 border rounded-none p-4 bg-card">
         <h4 className="font-semibold text-sm flex items-center gap-2">
           <ShieldAlert className="size-4 text-amber-500" />
           <span>Lockout & Auto-Lock Preferences</span>
@@ -190,7 +190,7 @@ export function SecuritySettings() {
       </div>
 
       {/* Danger Zone: Clean Slate Reset */}
-      <div className="border border-destructive/30 rounded-2xl p-6 bg-destructive/5 flex flex-col gap-4 mt-4">
+      <div className="border border-destructive/30 rounded-none p-6 bg-destructive/5 flex flex-col gap-4 mt-4">
         <div className="flex items-center gap-2 text-destructive font-semibold">
           <AlertTriangle className="size-5" />
           <span>Danger Zone: Factory Reset</span>

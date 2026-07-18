@@ -94,7 +94,7 @@ export function TasksClient({ categories, allTasks, selectedDate }: TasksClientP
         <div>
           <div className="flex items-center gap-3 mb-1">
             <h1 className="text-2xl font-bold tracking-tight text-foreground">Tasks</h1>
-            <div className="flex items-center bg-muted rounded-lg overflow-hidden border">
+            <div className="flex items-center bg-muted rounded-none overflow-hidden border">
               <button disabled={isPending} onClick={handlePrevDay} className="px-2 py-1 hover:bg-background transition-colors border-r disabled:opacity-50" aria-label="Previous Day">
                 <ChevronLeft className="size-4 text-muted-foreground" />
               </button>
@@ -149,7 +149,7 @@ export function TasksClient({ categories, allTasks, selectedDate }: TasksClientP
             <span>{showArchived ? "Showing Archived" : "Archive"}</span>
           </Button>
 
-          <div className="flex items-center border rounded-md p-0.5 bg-muted/40">
+          <div className="flex items-center border rounded-none p-0.5 bg-muted/40">
             <button
               type="button"
               onClick={() => setView("column")}

@@ -13,7 +13,7 @@ export function StreakDisplay({ count }: StreakDisplayProps) {
   return (
     <div
       className={cn(
-        "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold tracking-wide transition-all",
+        "flex items-center gap-1.5 px-2.5 py-1 rounded-none text-xs font-semibold tracking-wide transition-all",
         hasStreak
           ? "bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30"
           : "bg-muted text-muted-foreground"

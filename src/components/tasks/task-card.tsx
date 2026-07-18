@@ -77,7 +77,7 @@ export function TaskCard({ task }: TaskCardProps) {
 
   return (
     <div
-      className="group relative flex items-center justify-between gap-4 rounded-lg border border-border/80 bg-card p-3.5 transition-all hover:border-border hover:shadow-sm"
+      className="group relative flex items-center justify-between gap-4 rounded-none border border-border/80 bg-card p-3.5 transition-all hover:border-border hover:shadow-sm"
       style={{ borderLeftColor: catColor, borderLeftWidth: "4px" }}
     >
       <div className="flex flex-col gap-1 min-w-0 flex-1">
@@ -89,7 +89,7 @@ export function TaskCard({ task }: TaskCardProps) {
               AI
             </Badge>
           )}
-          <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${prio.bgClass}`}>
+          <span className={`text-xs px-2 py-0.5 rounded-none font-medium ${prio.bgClass}`}>
             {prio.label}
           </span>
         </div>

@@ -110,10 +110,10 @@ export function LearningCard({ resource }: LearningCardProps) {
   }
 
   return (
-    <div className="flex flex-col border rounded-xl bg-card p-5 gap-4 shadow-sm hover:border-foreground/20 transition-all">
+    <div className="flex flex-col border rounded-none bg-card p-5 gap-4 shadow-sm hover:border-foreground/20 transition-all">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <div className="p-2.5 rounded-lg bg-muted border flex items-center justify-center">
+          <div className="p-2.5 rounded-none bg-muted border flex items-center justify-center">
             {typeIcon}
           </div>
           <div className="flex flex-col gap-1">
@@ -141,7 +141,7 @@ export function LearningCard({ resource }: LearningCardProps) {
               href={resource.url}
               target="_blank"
               rel="noreferrer"
-              className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-md transition-colors"
+              className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-none transition-colors"
               title="Open Resource URL"
             >
               <ExternalLink className="w-4 h-4" />
@@ -212,9 +212,9 @@ export function LearningCard({ resource }: LearningCardProps) {
           <span className="text-muted-foreground">Course Completion Progress</span>
           <span className="font-mono text-foreground">{percent}%</span>
         </div>
-        <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
+        <div className="w-full bg-muted rounded-none h-2 overflow-hidden">
           <div
-            className="bg-primary h-full rounded-full transition-all duration-300"
+            className="bg-primary h-full rounded-none transition-all duration-300"
             style={{ width: `${percent}%` }}
           />
         </div>
@@ -245,7 +245,7 @@ export function LearningCard({ resource }: LearningCardProps) {
                 {units.map((unit) => (
                   <div
                     key={unit.id}
-                    className={`flex items-center justify-between p-2 rounded-lg border text-xs transition-colors ${
+                    className={`flex items-center justify-between p-2 rounded-none border text-xs transition-colors ${
                       unit.status === "completed"
                         ? "bg-muted/40 border-border/40 text-muted-foreground line-through"
                         : "bg-background border-border hover:border-foreground/30"

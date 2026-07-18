@@ -126,18 +126,18 @@ export function CategoriesSettings({ initialTree }: CategoriesSettingsProps) {
         </Button>
       </div>
 
-      <div className="flex flex-col gap-3 border rounded-xl p-4 bg-card">
+      <div className="flex flex-col gap-3 border rounded-none p-4 bg-card">
         {initialTree.length === 0 ? (
           <div className="py-8 text-center text-sm text-muted-foreground">
             No categories defined. Create your first top-level category above.
           </div>
         ) : (
           initialTree.map((cat) => (
-            <Collapsible key={cat.id} defaultOpen className="border rounded-lg p-3 bg-background">
+            <Collapsible key={cat.id} defaultOpen className="border rounded-none p-3 bg-background">
               <div className="flex items-center justify-between gap-2">
                 <CollapsibleTrigger className="group flex items-center gap-2 font-semibold text-sm hover:text-primary transition-colors text-left flex-1">
                   <ChevronRight className="size-4 transition-transform group-data-[state=open]:rotate-90" />
-                  <span className="size-3 rounded-full shrink-0" style={{ backgroundColor: cat.color || "#888" }} />
+                  <span className="size-3 rounded-none shrink-0" style={{ backgroundColor: cat.color || "#888" }} />
                   <span>{cat.name}</span>
                 </CollapsibleTrigger>
 
@@ -156,7 +156,7 @@ export function CategoriesSettings({ initialTree }: CategoriesSettingsProps) {
 
               <CollapsibleContent className="pl-6 pt-2 flex flex-col gap-2 border-l-2 ml-2 mt-2 border-border/50">
                 {cat.subcategories.map((sub) => (
-                  <Collapsible key={sub.id} defaultOpen className="border border-border/40 rounded-md p-2 bg-muted/20">
+                  <Collapsible key={sub.id} defaultOpen className="border border-border/40 rounded-none p-2 bg-muted/20">
                     <div className="flex items-center justify-between gap-2">
                       <CollapsibleTrigger className="group flex items-center gap-2 font-medium text-xs hover:text-primary transition-colors text-left flex-1">
                         <ChevronRight className="size-3.5 transition-transform group-data-[state=open]:rotate-90" />
@@ -228,7 +228,7 @@ export function CategoriesSettings({ initialTree }: CategoriesSettingsProps) {
                         key={c.value}
                         type="button"
                         onClick={() => setColor(c.value)}
-                        className="size-6 rounded-full transition-transform hover:scale-110"
+                        className="size-6 rounded-none transition-transform hover:scale-110"
                         style={{ backgroundColor: c.value }}
                       >
                         {color === c.value && <span className="flex items-center justify-center text-white text-xs font-bold">✓</span>}

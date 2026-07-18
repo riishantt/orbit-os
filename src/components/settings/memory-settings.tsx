@@ -167,7 +167,7 @@ export function MemorySettings({ initialMemories, initialGoals }: MemorySettings
           const Icon = c.icon;
           const count = memories.filter((m) => m.category === c.id).length;
           return (
-            <div key={c.id} className="p-3.5 rounded-xl border bg-card flex flex-col justify-between gap-2">
+            <div key={c.id} className="p-3.5 rounded-none border bg-card flex flex-col justify-between gap-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-muted-foreground">{c.label}</span>
                 <Icon className="size-4 text-primary" />
@@ -179,7 +179,7 @@ export function MemorySettings({ initialMemories, initialGoals }: MemorySettings
       </div>
 
       {/* Goals Section */}
-      <div className="flex flex-col gap-3 border rounded-2xl p-5 bg-card">
+      <div className="flex flex-col gap-3 border rounded-none p-5 bg-card">
         <div className="flex items-center justify-between">
           <h4 className="font-semibold text-sm flex items-center gap-2">
             <Target className="size-4 text-amber-500" />
@@ -190,11 +190,11 @@ export function MemorySettings({ initialMemories, initialGoals }: MemorySettings
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
           {goals.map((g) => (
-            <div key={g.id} className="p-4 rounded-xl border bg-background/60 flex flex-col gap-2 relative group">
+            <div key={g.id} className="p-4 rounded-none border bg-background/60 flex flex-col gap-2 relative group">
               <div className="flex items-center justify-between font-semibold text-sm pr-6">
                 <span>{g.name}</span>
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 font-bold">
+                  <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-none bg-amber-500/10 text-amber-600 font-bold">
                     {g.status}
                   </span>
                   <Button
@@ -228,7 +228,7 @@ export function MemorySettings({ initialMemories, initialGoals }: MemorySettings
         const Icon = cat.icon;
 
         return (
-          <div key={cat.id} className="flex flex-col gap-3 border rounded-2xl p-5 bg-card">
+          <div key={cat.id} className="flex flex-col gap-3 border rounded-none p-5 bg-card">
             <div className="flex items-center justify-between border-b pb-2.5">
               <div className="flex items-center gap-2 font-semibold text-sm">
                 <Icon className="size-4 text-primary" />
@@ -247,7 +247,7 @@ export function MemorySettings({ initialMemories, initialGoals }: MemorySettings
                   <div
                     key={m.id}
                     className={cn(
-                      "p-3.5 rounded-xl border bg-background/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors",
+                      "p-3.5 rounded-none border bg-background/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors",
                       m.pinned && "border-primary/40 bg-primary/5"
                     )}
                   >
@@ -272,7 +272,7 @@ export function MemorySettings({ initialMemories, initialGoals }: MemorySettings
                         variant="ghost"
                         onClick={() => handleToggleFlag(m.id, "pinned", !!m.pinned)}
                         title={m.pinned ? "Unpin memory" : "Pin memory to top"}
-                        className="size-8 rounded-lg text-muted-foreground hover:text-primary"
+                        className="size-8 rounded-none text-muted-foreground hover:text-primary"
                       >
                         <Pin className={cn("size-3.5", m.pinned && "fill-primary text-primary")} />
                       </Button>
@@ -282,7 +282,7 @@ export function MemorySettings({ initialMemories, initialGoals }: MemorySettings
                         variant="ghost"
                         onClick={() => handleToggleFlag(m.id, "locked", !!m.locked)}
                         title={m.locked ? "Locked from AI updates" : "Unlock for AI updates"}
-                        className="size-8 rounded-lg text-muted-foreground hover:text-amber-500"
+                        className="size-8 rounded-none text-muted-foreground hover:text-amber-500"
                       >
                         {m.locked ? <Lock className="size-3.5 text-amber-500" /> : <Unlock className="size-3.5" />}
                       </Button>
@@ -292,7 +292,7 @@ export function MemorySettings({ initialMemories, initialGoals }: MemorySettings
                         variant="ghost"
                         onClick={() => handleDelete(m.id)}
                         title="Forget and purge memory"
-                        className="size-8 rounded-lg text-muted-foreground hover:text-destructive"
+                        className="size-8 rounded-none text-muted-foreground hover:text-destructive"
                       >
                         <Trash2 className="size-3.5" />
                       </Button>
@@ -307,7 +307,7 @@ export function MemorySettings({ initialMemories, initialGoals }: MemorySettings
 
       {/* Add Memory Modal */}
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
-        <DialogContent className="max-w-md p-6 rounded-2xl">
+        <DialogContent className="max-w-md p-6 rounded-none">
           <DialogHeader>
             <DialogTitle className="text-base flex items-center gap-2">
               <Sparkles className="size-4 text-primary" /> Add Explicit AI Memory
@@ -350,7 +350,7 @@ export function MemorySettings({ initialMemories, initialGoals }: MemorySettings
 
       {/* Add Goal Modal */}
       <Dialog open={addGoalOpen} onOpenChange={setAddGoalOpen}>
-        <DialogContent className="max-w-md p-6 rounded-2xl">
+        <DialogContent className="max-w-md p-6 rounded-none">
           <DialogHeader>
             <DialogTitle className="text-base flex items-center gap-2">
               <Target className="size-4 text-amber-500" /> Create AI Reasoning Goal

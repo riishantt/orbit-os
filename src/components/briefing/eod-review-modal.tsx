@@ -72,7 +72,7 @@ export function EodReviewModal({ open, onOpenChange }: EodReviewModalProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl p-6 rounded-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-xl p-6 rounded-none max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-xl">
             <Moon className="size-5 text-primary" />
@@ -85,7 +85,7 @@ export function EodReviewModal({ open, onOpenChange }: EodReviewModalProps) {
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-6 pt-2">
           {/* Summary Telemetry Card */}
-          <div className="grid grid-cols-3 gap-2 p-3.5 rounded-xl bg-muted/60 text-center">
+          <div className="grid grid-cols-3 gap-2 p-3.5 rounded-none bg-muted/60 text-center">
             <div>
               <span className="text-[10px] uppercase text-muted-foreground font-semibold">Tasks Done</span>
               <div className="text-base font-bold font-mono">{stats.tasksCompleted} / {stats.tasksTotal}</div>
@@ -109,7 +109,7 @@ export function EodReviewModal({ open, onOpenChange }: EodReviewModalProps) {
                   key={star}
                   type="button"
                   onClick={() => setRating(star)}
-                  className="p-1.5 rounded-lg transition-transform hover:scale-110 focus:outline-none"
+                  className="p-1.5 rounded-none transition-transform hover:scale-110 focus:outline-none"
                 >
                   <Star
                     className={cn(
@@ -135,7 +135,7 @@ export function EodReviewModal({ open, onOpenChange }: EodReviewModalProps) {
                     type="button"
                     onClick={() => toggleFactor(f)}
                     className={cn(
-                      "p-2.5 rounded-xl border text-xs font-medium text-left transition-all flex items-center justify-between",
+                      "p-2.5 rounded-none border text-xs font-medium text-left transition-all flex items-center justify-between",
                       selected ? "border-primary bg-primary/10 text-primary font-semibold" : "bg-card hover:bg-muted/50"
                     )}
                   >
@@ -181,7 +181,7 @@ export function EodReviewModal({ open, onOpenChange }: EodReviewModalProps) {
                   type="button"
                   onClick={() => setRealism(opt)}
                   className={cn(
-                    "p-2 rounded-xl border text-xs font-medium transition-colors",
+                    "p-2 rounded-none border text-xs font-medium transition-colors",
                     realism === opt ? "bg-primary text-primary-foreground font-semibold" : "bg-card hover:bg-muted"
                   )}
                 >

@@ -28,7 +28,7 @@ export function DayPicker({ value, onChange }: DayPickerProps) {
             onClick={() => toggleDay(day.value)}
             aria-label={day.fullLabel}
             className={cn(
-              "size-8 rounded-full text-xs font-medium transition-all focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1",
+              "size-8 rounded-none text-xs font-medium transition-all focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1",
               isSelected
                 ? "bg-primary text-primary-foreground shadow-sm font-semibold"
                 : "bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground"

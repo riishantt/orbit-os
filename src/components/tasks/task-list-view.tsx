@@ -10,7 +10,7 @@ interface TaskListViewProps {
 export function TaskListView({ tasks }: TaskListViewProps) {
   if (tasks.length === 0) {
     return (
-      <Empty className="py-12 border rounded-lg bg-card/40">
+      <Empty className="py-12 border rounded-none bg-card/40">
         <div className="flex flex-col items-center text-center gap-1">
           <h4 className="font-semibold text-foreground">No tasks found</h4>
           <p className="text-sm text-muted-foreground">
