@@ -2,6 +2,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { PinGateForm } from "@/components/auth/pin-gate-form";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+export const dynamic = "force-dynamic";
+
 export default async function UnlockPage() {
   const supabase = createSupabaseServerClient();
   const { data: settings } = await supabase
