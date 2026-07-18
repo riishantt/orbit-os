@@ -5,6 +5,8 @@ import { GlobalCommandPalette } from "@/components/command-palette/command-palet
 import { OfflineStatus } from "@/components/pwa/offline-status";
 import { getCategoryTree } from "@/app/(app)/tasks/actions";
 
+export const dynamic = "force-dynamic";
+
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const categories = await getCategoryTree();
 
