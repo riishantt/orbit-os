@@ -2,6 +2,8 @@ import { getAISuggestions } from "@/app/(app)/ai/actions";
 import { getOrGenerateDailyBriefing, getOrGenerateWeeklyReview } from "@/app/(app)/briefing/actions";
 import { AiClient } from "@/components/ai/ai-client";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "AI Intelligence | Orbit",
 };
